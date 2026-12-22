@@ -1720,6 +1720,26 @@
           }
         }
       }
+    },
+    "Portionen prüfen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the servings"
+          }
+        }
+      }
+    },
+    "Mealie kann nur eine Zahl speichern, zum Beispiel 4." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mealie can only store a number, for example 4."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

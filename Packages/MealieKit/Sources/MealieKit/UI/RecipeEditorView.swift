@@ -157,6 +157,11 @@ public struct RecipeEditorView: View {
 
     private func save() async {
         guard draft.hasChanges(from: original) else { return dismiss() }
+        guard !draft.hasUnreadableServings(comparedTo: original) else {
+            errorTitle = L("Portionen prüfen")
+            error = L("Mealie kann nur eine Zahl speichern, zum Beispiel 4.")
+            return
+        }
         isSaving = true
         defer { isSaving = false }
         do {
@@ -207,6 +212,15 @@ extension RecipeEditorView {
                 || tags != current.tags
         }
 
+        /// Mealie only stores a number; "4-6" must not end up as 0.
+        func hasUnreadableServings(comparedTo recipe: Recipe) -> Bool {
+            servings != Draft(recipe: recipe).servings && servings.nilIfBlank != nil && servingsNumber == nil
+        }
+
+        private var servingsNumber: Double? {
+            servings.nilIfBlank.flatMap { Double($0.replacingOccurrences(of: ",", with: ".")) }
+        }
+
         /// ISO durations ("PT10M") are shown the way the recipe page shows them ("10 min").
         static func editableDuration(_ raw: String?) -> String {
             guard let raw = raw?.nilIfBlank else { return "" }
@@ -226,7 +240,7 @@ extension RecipeEditorView {
                 name: name == current.name ? nil : name.trimmingCharacters(in: .whitespacesAndNewlines),
                 description: description == current.description ? nil : description,
                 recipeServings: servings == current.servings
-                    ? nil : Double(servings.replacingOccurrences(of: ",", with: ".")) ?? 0,
+                    ? nil : servingsNumber ?? 0,
                 prepTime: prepTime == current.prepTime ? nil : Self.storedDuration(prepTime, original: recipe.prepTime),
                 cookTime: cookTime == current.cookTime ? nil : Self.storedDuration(cookTime, original: recipe.cookTime),
                 totalTime: totalTime == current.totalTime ? nil : Self.storedDuration(totalTime, original: recipe.totalTime),

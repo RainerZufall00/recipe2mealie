@@ -30,6 +30,19 @@ struct RecipeEditorTests {
         #expect(Set(sent.keys) == ["name"])
     }
 
+    @Test func unreadableServingsAreNotSavedAsZero() throws {
+        var draft = RecipeEditorView.Draft(recipe: try recipe())
+        #expect(!draft.hasUnreadableServings(comparedTo: try recipe()))
+        draft.servings = "4-6"
+        #expect(draft.hasUnreadableServings(comparedTo: try recipe()))
+        draft.servings = " 4,5 "
+        #expect(!draft.hasUnreadableServings(comparedTo: try recipe()))
+        #expect(draft.patch(from: try recipe()).recipeServings == 4.5)
+        draft.servings = ""
+        #expect(!draft.hasUnreadableServings(comparedTo: try recipe()))
+        #expect(draft.patch(from: try recipe()).recipeServings == 0)
+    }
+
     @Test func editingAStepKeepsItsLinksAndTheOtherSteps() throws {
         var draft = RecipeEditorView.Draft(recipe: try recipe())
         draft.steps[1].text = "Backen bei 250 °C"

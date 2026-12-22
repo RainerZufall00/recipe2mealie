@@ -98,10 +98,10 @@ enum SharedContent {
         }
 
         let text = texts.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        if let url = URL.firstWebLink(in: text) { return .link(url.withoutTrackingParameters) }
+        let source = ImportSource(text: text)
+        if case .link = source { return source }
         if !images.isEmpty { return .photos(images, note: text.isEmpty ? nil : text) }
-        if !text.isEmpty { return .text(text) }
-        return nil
+        return source
     }
 
     private static func loadURL(from provider: NSItemProvider) async -> URL? {

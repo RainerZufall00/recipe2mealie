@@ -134,14 +134,8 @@ struct HomeView: View {
             // clipboard, so iOS shows no paste prompt.
             if clipboardHasContent {
                 PasteButton(payloadType: String.self) { strings in
-                    guard let text = strings.first else { return }
-                    Task { @MainActor in
-                        if let url = URL.firstWebLink(in: text) {
-                            startImport(.link(url))
-                        } else {
-                            startImport(.text(text))
-                        }
-                    }
+                    guard let source = strings.first.flatMap(ImportSource.init(text:)) else { return }
+                    Task { @MainActor in startImport(source) }
                 }
                 .buttonBorderShape(.capsule)
                 .labelStyle(.titleAndIcon)

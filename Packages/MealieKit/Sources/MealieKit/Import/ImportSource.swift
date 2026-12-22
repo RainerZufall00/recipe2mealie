@@ -8,6 +8,18 @@ public enum ImportSource: Hashable, Sendable {
     /// JPEG photos of a recipe (cookbook page, screenshot), sent to Mealie AI.
     case photos([Data], note: String?)
 
+    /// Shared or pasted text: usually a link with some words around it, sometimes a whole recipe
+    /// that happens to mention a link. Nil when there is nothing in it.
+    public init?(text: String) {
+        guard let text = text.nilIfBlank else { return nil }
+        if let url = URL.firstWebLink(in: text),
+           !DescriptionAnalyzer.looksLikeRecipe(text.components(separatedBy: .newlines)) {
+            self = .link(url.withoutTrackingParameters)
+        } else {
+            self = .text(text)
+        }
+    }
+
     public var kind: SourceKind {
         switch self {
         case .link(let url): SourceKind(url: url)

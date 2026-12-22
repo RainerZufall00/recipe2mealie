@@ -202,6 +202,15 @@ struct LinkTests {
         #expect(URL.firstWebLink(in: "200 g Mehl, 2 Eier") == nil)
     }
 
+    @Test func pastedRecipeWinsOverALinkInIt() {
+        let recipe = "Pfannkuchen\nZutaten\n200 g Mehl\n3 Eier\n250 ml Milch\nMehr auf https://blog.example"
+        #expect(ImportSource(text: recipe) == .text(recipe))
+        #expect(ImportSource(text: "Schau mal! https://youtu.be/abc?si=x")
+            == .link(URL(string: "https://youtu.be/abc")!))
+        #expect(ImportSource(text: "Nur Text") == .text("Nur Text"))
+        #expect(ImportSource(text: "  \n") == nil)
+    }
+
     @Test func normalizesServerAddress() {
         #expect(MealieClient.normalizedServerURL("mealie.local:9000/")?.absoluteString == "https://mealie.local:9000")
         #expect(MealieClient.normalizedServerURL("http://192.168.1.5:9925/api")?.absoluteString == "http://192.168.1.5:9925")

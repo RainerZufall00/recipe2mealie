@@ -253,22 +253,33 @@ public final class ImportSession: Identifiable {
                 let draft = try await LocalRecipeAI.extract(from: text)
 
                 self?.advance(to: L("Rezept wird in Mealie gespeichert"))
-                let slug = try await api.createRecipe(name: draft.displayName)
-                let saved = try await api.updateRecipe(slug: slug, changes: RecipePatch(
-                    name: draft.name,
-                    description: draft.description ?? "",
-                    recipeServings: draft.recipeServings ?? 0,
-                    totalTime: draft.totalTime ?? "",
-                    recipeIngredient: draft.recipeIngredient,
-                    recipeInstructions: draft.recipeInstructions,
-                    orgURL: link
-                ))
-                self?.finish(with: saved)
+                self?.finish(with: try await Self.save(draft, link: link, with: api))
             } catch is CancellationError {
                 return
             } catch {
                 self?.failLocally(error.localizedDescription)
             }
+        }
+    }
+
+    /// Mealie can't create a filled recipe in one step: create an empty one, then fill it.
+    static func save(_ draft: Recipe, link: String?, with api: any MealieAPI) async throws -> Recipe {
+        let slug = try await api.createRecipe(name: draft.displayName)
+        do {
+            // The name is set already. Sending it again fails when Mealie had to pick another one
+            // ("Pancakes (1)") because the name was taken.
+            return try await api.updateRecipe(slug: slug, changes: RecipePatch(
+                description: draft.description ?? "",
+                recipeServings: draft.recipeServings ?? 0,
+                totalTime: draft.totalTime ?? "",
+                recipeIngredient: draft.recipeIngredient,
+                recipeInstructions: draft.recipeInstructions,
+                orgURL: link
+            ))
+        } catch {
+            // Don't leave the empty recipe behind. In its own task, so it also runs after a cancel.
+            await Task { try? await api.deleteRecipe(slug: slug) }.value
+            throw error
         }
     }
 

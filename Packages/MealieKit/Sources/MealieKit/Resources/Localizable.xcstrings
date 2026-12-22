@@ -1710,6 +1710,16 @@
           }
         }
       }
+    },
+    "Die Quelle ist zu lang für die Verarbeitung auf dem Gerät. Nimm weniger Text oder Fotos, oder lass Mealie AI sie auswerten." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The source is too long to process on the device. Use less text or fewer photos, or let Mealie AI process it."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

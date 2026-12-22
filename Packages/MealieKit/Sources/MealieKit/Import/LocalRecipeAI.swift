@@ -109,9 +109,11 @@ public enum LocalRecipeAI {
     public static func extract(from text: String) async throws -> Recipe {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count > 30 else { throw LocalAIError.notEnoughText }
+        // Cutting the text would silently lose steps; the user can hand it to Mealie AI instead.
+        guard trimmed.count <= maxTextLength else { throw LocalAIError.tooLong }
 
         let session = LanguageModelSession(instructions: instructions)
-        let prompt = "Extract the recipe from this source text:\n\n\(clip(trimmed))"
+        let prompt = "Extract the recipe from this source text:\n\n\(trimmed)"
 
         do {
             let response = try await session.respond(to: prompt,
@@ -157,9 +159,7 @@ public enum LocalRecipeAI {
     }
 
     /// Keeps the prompt inside the on-device context window; a recipe rarely needs more.
-    private static func clip(_ text: String, limit: Int = 6000) -> String {
-        text.count <= limit ? text : String(text.prefix(limit))
-    }
+    static let maxTextLength = 6000
 
     static func recipe(from extraction: Extraction) -> Recipe {
         var recipe = Recipe(recipeID: nil, slug: "", name: extraction.title.nilIfBlank ?? L("Neues Rezept"))
@@ -186,6 +186,7 @@ public enum LocalRecipeAI {
 
 public enum LocalAIError: LocalizedError {
     case notEnoughText
+    case tooLong
     case unavailable
     case generation(LanguageModelSession.GenerationError)
 
@@ -193,6 +194,8 @@ public enum LocalAIError: LocalizedError {
         switch self {
         case .notEnoughText:
             L("In der Quelle steht zu wenig Text für ein Rezept.")
+        case .tooLong:
+            L("Die Quelle ist zu lang für die Verarbeitung auf dem Gerät. Nimm weniger Text oder Fotos, oder lass Mealie AI sie auswerten.")
         case .unavailable:
             L("Das lokale Modell konnte nicht antworten. Auf dem Simulator steht Apple Intelligence oft nicht bereit.")
         case .generation(let error):

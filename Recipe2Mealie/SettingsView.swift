@@ -75,7 +75,7 @@ struct SettingsView: View {
                         Image(systemName: "lock.shield").foregroundStyle(.brand)
                     }
                     Label {
-                        Text("Die App selbst sammelt keine Daten und nutzt keine Analyse- oder Werbedienste. Nur für die Vorschau fragt sie bei YouTube bzw. der Webseite Titel und Vorschaubild ab.")
+                        Text("Die App selbst sammelt keine Daten und nutzt keine Analyse- oder Werbedienste. Nur für die Vorschau fragt sie bei YouTube bzw. der Webseite Titel und Vorschaubild ab, bei Instagram und TikTok auch den Text des Beitrags.")
                     } icon: {
                         Image(systemName: "hand.raised").foregroundStyle(.brand)
                     }

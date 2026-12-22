@@ -131,7 +131,8 @@ release after 3.28; see [Mealie's guide](https://docs.mealie.io/documentation/ge
 [Support page](https://rainerzufall00.github.io/recipe2mealie/support) · [Open an issue](https://github.com/RainerZufall00/recipe2mealie/issues/new/choose) · or use *Feedback* in the app's
 settings. Pull requests are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Privacy: the app talks only to your Mealie server and, for YouTube links, the YouTube Data API.
+Privacy: the app sends your recipes only to your Mealie server. For a link it also asks the website, YouTube (via the
+YouTube Data API), Instagram or TikTok directly for a preview and the description.
 [Privacy Policy](https://rainerzufall00.github.io/recipe2mealie/privacy)
 
 ## ☕ Support

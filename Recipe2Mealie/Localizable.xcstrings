@@ -311,12 +311,12 @@
         }
       }
     },
-    "Die App selbst sammelt keine Daten und nutzt keine Analyse- oder Werbedienste. Nur für die Vorschau fragt sie bei YouTube bzw. der Webseite Titel und Vorschaubild ab." : {
+    "Die App selbst sammelt keine Daten und nutzt keine Analyse- oder Werbedienste. Nur für die Vorschau fragt sie bei YouTube bzw. der Webseite Titel und Vorschaubild ab, bei Instagram und TikTok auch den Text des Beitrags." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The app itself collects no data and uses no analytics or advertising services. Only for previews does it fetch the title and thumbnail from YouTube or the website."
+            "value" : "The app itself collects no data and uses no analytics or advertising services. Only for previews does it fetch the title and thumbnail from YouTube or the website, and from Instagram and TikTok also the caption."
           }
         }
       }

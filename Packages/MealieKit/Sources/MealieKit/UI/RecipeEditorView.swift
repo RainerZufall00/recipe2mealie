@@ -156,11 +156,12 @@ public struct RecipeEditorView: View {
     }
 
     private func save() async {
+        guard draft.hasChanges(from: original) else { return dismiss() }
         isSaving = true
         defer { isSaving = false }
         do {
             let saved = try await api.updateRecipe(slug: original.slug, changes: draft.patch(from: original))
-            onSaved(saved)
+            onSaved(saved.keepingDetails(of: original))
             dismiss()
         } catch {
             errorTitle = L("Speichern fehlgeschlagen")
@@ -192,9 +193,9 @@ extension RecipeEditorView {
             prepTime = Self.editableDuration(recipe.prepTime)
             cookTime = Self.editableDuration(recipe.cookTime)
             totalTime = Self.editableDuration(recipe.totalTime)
-            ingredients = recipe.ingredients.map { TextItem(text: $0.text(), title: $0.title?.nilIfBlank) }
-            steps = recipe.instructions.map { TextItem(text: $0.text, title: $0.title?.nilIfBlank) }
-            notes = (recipe.notes ?? []).map { TextItem(text: $0.text ?? "", title: $0.title?.nilIfBlank) }
+            ingredients = recipe.ingredients.enumerated().map { TextItem(text: $1.text(), title: $1.title?.nilIfBlank, origin: $0) }
+            steps = recipe.instructions.enumerated().map { TextItem(text: $1.text, title: $1.title?.nilIfBlank, origin: $0) }
+            notes = (recipe.notes ?? []).enumerated().map { TextItem(text: $1.text ?? "", title: $1.title?.nilIfBlank, origin: $0) }
             tags = recipe.tags ?? []
         }
 
@@ -217,36 +218,46 @@ extension RecipeEditorView {
             text == editableDuration(original) ? original ?? "" : text
         }
 
-        /// Builds the patch, keeping structured ingredients (amount, unit, food) whenever their
-        /// text was left alone. Edited or new ones go back as plain text for Mealie to display.
+        /// Only what was changed. Lists go back as a whole, because Mealie rebuilds them: untouched
+        /// entries exactly as they came, edited ones with their ID so links between them survive.
         func patch(from recipe: Recipe) -> RecipePatch {
-            let originals = recipe.ingredients
-            let ingredientPayload: [RecipeIngredient] = ingredients.compactMap { item in
-                guard let text = item.text.nilIfBlank else { return nil }
-                if let match = originals.first(where: { $0.text() == text }) {
-                    var kept = match
-                    kept.title = item.title
-                    return kept
-                }
-                return .freeText(text, title: item.title)
-            }
-
+            let current = Draft(recipe: recipe)
             return RecipePatch(
-                name: name.trimmingCharacters(in: .whitespacesAndNewlines),
-                description: description,
-                recipeServings: Double(servings.replacingOccurrences(of: ",", with: ".")) ?? 0,
-                prepTime: Self.storedDuration(prepTime, original: recipe.prepTime),
-                cookTime: Self.storedDuration(cookTime, original: recipe.cookTime),
-                totalTime: Self.storedDuration(totalTime, original: recipe.totalTime),
-                recipeIngredient: ingredientPayload,
-                recipeInstructions: steps.compactMap { item in
-                    item.text.nilIfBlank.map { RecipeStep(id: nil, title: item.title, summary: nil, text: $0) }
-                },
-                notes: notes.compactMap { item in
-                    item.text.nilIfBlank.map { RecipeNote(title: item.title, text: $0) }
-                },
-                tags: tags
+                name: name == current.name ? nil : name.trimmingCharacters(in: .whitespacesAndNewlines),
+                description: description == current.description ? nil : description,
+                recipeServings: servings == current.servings
+                    ? nil : Double(servings.replacingOccurrences(of: ",", with: ".")) ?? 0,
+                prepTime: prepTime == current.prepTime ? nil : Self.storedDuration(prepTime, original: recipe.prepTime),
+                cookTime: cookTime == current.cookTime ? nil : Self.storedDuration(cookTime, original: recipe.cookTime),
+                totalTime: totalTime == current.totalTime ? nil : Self.storedDuration(totalTime, original: recipe.totalTime),
+                recipeIngredient: ingredients == current.ingredients
+                    ? nil : Self.payload(ingredients, from: recipe.ingredients, before: current.ingredients) { item, text, original in
+                        // Amount, unit and food no longer match the new text, so it goes back as plain text.
+                        var edited = RecipeIngredient.freeText(text, title: item.title)
+                        edited.referenceId = original?.referenceId
+                        return edited
+                    },
+                recipeInstructions: steps == current.steps
+                    ? nil : Self.payload(steps, from: recipe.instructions, before: current.steps) { item, text, original in
+                        var edited = original ?? RecipeStep(title: item.title, text: text)
+                        edited.text = text
+                        return edited
+                    },
+                notes: notes == current.notes
+                    ? nil : Self.payload(notes, from: recipe.notes ?? [], before: current.notes) { item, text, _ in
+                        RecipeNote(title: item.title, text: text)
+                    },
+                tags: tags == current.tags ? nil : tags
             )
+        }
+
+        /// Entries emptied by the user are dropped; those that never had text (a heading) stay.
+        private static func payload<Entry>(_ items: [TextItem], from originals: [Entry], before: [TextItem],
+                                           edited: (TextItem, String, Entry?) -> Entry) -> [Entry] {
+            items.compactMap { item in
+                if let origin = item.origin, item == before[origin] { return originals[origin] }
+                return item.text.nilIfBlank.map { edited(item, $0, item.origin.map { originals[$0] }) }
+            }
         }
     }
 
@@ -254,8 +265,12 @@ extension RecipeEditorView {
         let id = UUID()
         var text: String
         var title: String?
+        /// Position in the recipe as it was loaded; nil for new entries.
+        var origin: Int?
 
-        static func == (lhs: Self, rhs: Self) -> Bool { lhs.text == rhs.text && lhs.title == rhs.title }
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            lhs.text == rhs.text && lhs.title == rhs.title && lhs.origin == rhs.origin
+        }
     }
 }
 

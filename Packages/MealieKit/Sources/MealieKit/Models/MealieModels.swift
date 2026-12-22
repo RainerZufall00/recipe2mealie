@@ -74,6 +74,48 @@ public struct Recipe: Codable, Hashable, Identifiable, Sendable {
         if let recipeYieldQuantity, recipeYieldQuantity > 0 { return recipeYieldQuantity }
         return nil
     }
+
+    /// Mealie's answer to a small change can leave out nested data; keep what we already have.
+    func keepingDetails(of previous: Recipe) -> Recipe {
+        var copy = self
+        copy.recipeIngredient = recipeIngredient ?? previous.recipeIngredient
+        copy.recipeInstructions = recipeInstructions ?? previous.recipeInstructions
+        copy.notes = notes ?? previous.notes
+        copy.tags = tags ?? previous.tags
+        return copy
+    }
+}
+
+/// Any JSON, to hand fields the app doesn't know back to Mealie unchanged.
+public enum JSONValue: Codable, Hashable, Sendable {
+    case null, bool(Bool), number(Double), string(String), array([JSONValue]), object([String: JSONValue])
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if container.decodeNil() { self = .null }
+        else if let value = try? container.decode(Bool.self) { self = .bool(value) }
+        else if let value = try? container.decode(Double.self) { self = .number(value) }
+        else if let value = try? container.decode(String.self) { self = .string(value) }
+        else if let value = try? container.decode([JSONValue].self) { self = .array(value) }
+        else { self = .object(try container.decode([String: JSONValue].self)) }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .null: try container.encodeNil()
+        case .bool(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .string(let value): try container.encode(value)
+        case .array(let value): try container.encode(value)
+        case .object(let value): try container.encode(value)
+        }
+    }
+
+    /// The fields of a JSON object that `Known` doesn't cover.
+    static func unknownFields<Known: CodingKey>(in decoder: any Decoder, besides known: Known.Type) throws -> [String: JSONValue] {
+        try [String: JSONValue](from: decoder).filter { Known(stringValue: $0.key) == nil }
+    }
 }
 
 public struct RecipeTag: Codable, Hashable, Identifiable, Sendable {
@@ -103,6 +145,8 @@ public struct RecipeIngredient: Codable, Hashable, Sendable {
     public var note: String?
     public var display: String?
     public var originalText: String?
+    /// Everything else Mealie sent, like a recipe used as an ingredient.
+    var other: [String: JSONValue] = [:]
 
     public init(referenceId: String? = nil, title: String? = nil, quantity: Double? = nil,
                 unit: IngredientUnit? = nil, food: IngredientFood? = nil, note: String? = nil,
@@ -122,9 +166,27 @@ public struct RecipeIngredient: Codable, Hashable, Sendable {
         RecipeIngredient(title: title, note: text, display: "", originalText: text)
     }
 
+    enum CodingKeys: String, CodingKey {
+        case referenceId, title, quantity, unit, food, note, display, originalText
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        referenceId = try container.decodeIfPresent(String.self, forKey: .referenceId)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        quantity = try container.decodeIfPresent(Double.self, forKey: .quantity)
+        unit = try container.decodeIfPresent(IngredientUnit.self, forKey: .unit)
+        food = try container.decodeIfPresent(IngredientFood.self, forKey: .food)
+        note = try container.decodeIfPresent(String.self, forKey: .note)
+        display = try container.decodeIfPresent(String.self, forKey: .display)
+        originalText = try container.decodeIfPresent(String.self, forKey: .originalText)
+        other = try JSONValue.unknownFields(in: decoder, besides: CodingKeys.self)
+    }
+
     /// `quantity` is written even when nil: leaving it out makes Mealie fall back to 0,
     /// which would show "0" in front of ingredients that never had an amount.
     public func encode(to encoder: any Encoder) throws {
+        try other.encode(to: encoder)
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(quantity, forKey: .quantity)
         try container.encodeIfPresent(referenceId, forKey: .referenceId)
@@ -189,6 +251,30 @@ public struct RecipeStep: Codable, Hashable, Sendable {
     public var title: String?
     public var summary: String?
     public var text: String
+    /// Everything else Mealie sent, like the ingredients linked to this step.
+    var other: [String: JSONValue] = [:]
+
+    enum CodingKeys: String, CodingKey { case id, title, summary, text }
+}
+
+extension RecipeStep {
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(String.self, forKey: .id)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        summary = try container.decodeIfPresent(String.self, forKey: .summary)
+        text = try container.decode(String.self, forKey: .text)
+        other = try JSONValue.unknownFields(in: decoder, besides: CodingKeys.self)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        try other.encode(to: encoder)
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(id, forKey: .id)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encodeIfPresent(summary, forKey: .summary)
+        try container.encode(text, forKey: .text)
+    }
 }
 
 public struct RecipeNote: Codable, Hashable, Sendable {

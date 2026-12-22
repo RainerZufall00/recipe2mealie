@@ -300,11 +300,8 @@ public final class ImportSession: Identifiable {
     /// Applies edits made right after the import (tags today, more later).
     public func apply(_ changes: RecipePatch) async throws {
         guard let recipe = importedRecipe else { return }
-        var updated = try await api.updateRecipe(slug: recipe.slug, changes: changes)
-        // PATCH responses can omit nested data; keep what we already have.
-        if updated.recipeIngredient == nil { updated.recipeIngredient = recipe.recipeIngredient }
-        if updated.recipeInstructions == nil { updated.recipeInstructions = recipe.recipeInstructions }
-        phase = .succeeded(updated)
+        let updated = try await api.updateRecipe(slug: recipe.slug, changes: changes)
+        phase = .succeeded(updated.keepingDetails(of: recipe))
     }
 
     /// Takes over a recipe that was changed elsewhere, e.g. after a new cover image.

@@ -313,6 +313,15 @@ struct DescriptionAnalyzerTests {
         #expect(findings.recipeLinks.map(\.absoluteString) == ["https://www.meinblog.de/kaesespaetzle"])
     }
 
+    @Test func ignoredHostsMatchWholeNames() {
+        // "x.com" is ignored, thermomix.com and pinterest-like names are not.
+        let kept = "Rezept: https://www.thermomix.com/rezepte/brot"
+        #expect(DescriptionAnalyzer.analyze(kept).recipeLinks == [URL(string: "https://www.thermomix.com/rezepte/brot")!])
+        for host in ["x.com", "www.x.com", "www.amazon.de", "amzn.to", "de.pinterest.com", "chat.whatsapp.com"] {
+            #expect(DescriptionAnalyzer.analyze("Rezept: https://\(host)/rezept").recipeLinks.isEmpty, "\(host)")
+        }
+    }
+
     @Test func linkOnLineAfterHeadingCounts() {
         let findings = DescriptionAnalyzer.analyze("Das ganze Rezept:\nhttps://example.org/p/123")
         #expect(findings.recipeLinks.count == 1)

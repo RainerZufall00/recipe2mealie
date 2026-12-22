@@ -24,11 +24,19 @@ public enum DescriptionAnalyzer {
                                       "printable", "zum nachkochen", "nachlesen"]
 
     /// Social networks, shops, affiliate and payment links never hold the recipe.
+    /// A trailing dot stands for any ending: "amazon." covers amazon.de and amazon.co.uk.
     private static let ignoredHosts = ["youtube.com", "youtu.be", "instagram.com", "tiktok.com", "facebook.com",
                                        "fb.com", "twitter.com", "x.com", "threads.net", "pinterest.",
                                        "amazon.", "amzn.", "patreon.com", "paypal.", "spotify.com",
                                        "apple.com", "discord.", "t.me", "whatsapp.", "linktr.ee",
                                        "snapchat.com", "twitch.tv", "steadyhq.com", "ko-fi.com"]
+
+    private static func isIgnored(_ host: String) -> Bool {
+        let labels = host.split(separator: ".")
+        return ignoredHosts.contains { entry in
+            entry.hasSuffix(".") ? labels.contains(entry.dropLast()) : host == entry || host.hasSuffix("." + entry)
+        }
+    }
 
     static func recipeLinks(in lines: [String]) -> [URL] {
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else {
@@ -40,7 +48,7 @@ public enum DescriptionAnalyzer {
             for match in detector.matches(in: line, range: range) {
                 guard let url = match.url, ["http", "https"].contains(url.scheme?.lowercased() ?? ""),
                       let host = url.host()?.lowercased(),
-                      !ignoredHosts.contains(where: { host.contains($0) }) else { continue }
+                      !isIgnored(host) else { continue }
 
                 // The link is only a candidate when the line around it, the line before it
                 // ("Zum Rezept:" ↵ link) or the URL itself talks about the recipe.

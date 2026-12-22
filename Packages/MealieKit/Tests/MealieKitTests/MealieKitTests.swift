@@ -240,6 +240,8 @@ struct LinkTests {
         #expect(MealieClient.serverMessage(in: Data(#"{"detail": "Nope"}"#.utf8)) == "Nope")
         #expect(MealieClient.serverMessage(in: Data(#"{"detail": {"message": "Kaputt"}}"#.utf8)) == "Kaputt")
         #expect(MealieClient.error(status: 401, body: Data()) == .unauthorized)
+        // Signed in, but not allowed to, e.g. for a locked recipe.
+        #expect(MealieClient.error(status: 403, body: Data()) == .forbidden)
     }
 }
 

@@ -1740,6 +1740,16 @@
           }
         }
       }
+    },
+    "Dein Mealie-Konto darf das nicht. Vielleicht ist das Rezept gesperrt." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Mealie account isn't allowed to do that. The recipe may be locked."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

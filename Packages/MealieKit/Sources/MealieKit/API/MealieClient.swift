@@ -60,6 +60,7 @@ extension MealieAPI {
 public enum MealieError: LocalizedError, Equatable {
     case invalidServerURL
     case unauthorized
+    case forbidden
     case notFound
     case server(status: Int, message: String?)
     case unexpectedResponse
@@ -73,6 +74,8 @@ public enum MealieError: LocalizedError, Equatable {
             L("Die Server-Adresse ist ungültig.")
         case .unauthorized:
             L("Anmeldung fehlgeschlagen. Bitte prüfe Benutzername, Passwort oder API-Token.")
+        case .forbidden:
+            L("Dein Mealie-Konto darf das nicht. Vielleicht ist das Rezept gesperrt.")
         case .notFound:
             L("Nicht gefunden. Ist das wirklich ein Mealie-Server?")
         case .server(let status, let message):
@@ -401,7 +404,8 @@ public final class MealieClient: MealieAPI {
 
     static func error(status: Int, body: Data) -> MealieError {
         switch status {
-        case 401, 403: return .unauthorized
+        case 401: return .unauthorized
+        case 403: return .forbidden
         case 404: return .notFound
         default: return .server(status: status, message: serverMessage(in: body))
         }

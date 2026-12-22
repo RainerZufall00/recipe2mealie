@@ -8,12 +8,6 @@ public enum AppGroup {
 
     // UserDefaults is thread-safe but not marked Sendable.
     nonisolated(unsafe) public static let defaults: UserDefaults = UserDefaults(suiteName: identifier) ?? .standard
-
-    /// Free Apple IDs (sideloading via SideStore/AltStore) can't use App Groups. Without one the
-    /// app still works, but the share extension can't see the login.
-    public static var isAvailable: Bool {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: identifier) != nil
-    }
 }
 
 /// Stores the Mealie login in the Keychain, shared with the share extension.

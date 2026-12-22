@@ -1256,17 +1256,6 @@
         }
       }
     },
-    "Tipp" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tip"
-          }
-        }
-      }
-    },
     "Tipp, Variante, Beilage …" : {
       "localizations" : {
         "en" : {

@@ -1750,6 +1750,16 @@
           }
         }
       }
+    },
+    "keine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "none"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

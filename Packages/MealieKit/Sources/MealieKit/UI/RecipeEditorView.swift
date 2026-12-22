@@ -58,7 +58,7 @@ public struct RecipeEditorView: View {
                         HStack {
                             Text(L("Tags"))
                             Spacer()
-                            Text(draft.tags.isEmpty ? "keine" : draft.tags.map(\.name).joined(separator: ", "))
+                            Text(draft.tags.isEmpty ? L("keine") : draft.tags.map(\.name).joined(separator: ", "))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Image(systemName: "chevron.right")

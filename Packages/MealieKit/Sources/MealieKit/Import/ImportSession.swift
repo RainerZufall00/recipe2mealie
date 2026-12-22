@@ -278,9 +278,9 @@ public final class ImportSession: Identifiable {
 
                 self?.advance(to: L("Rezept wird in Mealie gespeichert"))
                 self?.finish(with: try await Self.save(draft, link: link, with: api))
-            } catch is CancellationError {
-                return
             } catch {
+                // "Cancel" surfaces as different errors, depending on where it hits.
+                guard !Task.isCancelled else { return }
                 self?.failLocally(error.localizedDescription)
             }
         }

@@ -19,7 +19,10 @@ extension EnvironmentValues {
 public struct RecipeDetailView: View {
     let slug: String
     let api: any MealieAPI
-    let webURL: URL?
+    private let initialWebURL: URL?
+    /// Called with the slug so far and the recipe after every change, because a new name gives
+    /// the recipe a new slug.
+    let onUpdated: (@MainActor (String, Recipe) -> Void)?
     /// Offers deleting the recipe; called with its slug once Mealie has deleted it.
     let onDeleted: (@MainActor (String) -> Void)?
 
@@ -40,12 +43,29 @@ public struct RecipeDetailView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     public init(slug: String, api: any MealieAPI, initial: Recipe? = nil, webURL: URL? = nil,
+                onUpdated: (@MainActor (String, Recipe) -> Void)? = nil,
                 onDeleted: (@MainActor (String) -> Void)? = nil) {
         self.slug = slug
         self.api = api
-        self.webURL = webURL
+        self.initialWebURL = webURL
+        self.onUpdated = onUpdated
         self.onDeleted = onDeleted
         _recipe = State(initialValue: initial)
+    }
+
+    /// Where the recipe lives now, also after it was renamed here.
+    private var currentSlug: String { recipe?.slug ?? slug }
+
+    private var webURL: URL? {
+        guard let initialWebURL, initialWebURL.lastPathComponent == slug else { return initialWebURL }
+        return initialWebURL.deletingLastPathComponent().appending(path: currentSlug)
+    }
+
+    private func update(_ changed: Recipe) {
+        let previousSlug = currentSlug
+        recipe = changed
+        ImportHistory.update(slug: previousSlug, with: changed)
+        onUpdated?(previousSlug, changed)
     }
 
     public var body: some View {
@@ -86,13 +106,14 @@ public struct RecipeDetailView: View {
             if let recipe {
                 RecipeEditorView(recipe: recipe, api: api, onDelete: onDeleted.map { onDeleted in
                     {
+                        let slug = currentSlug
                         try await api.deleteRecipe(slug: slug)
                         ImportHistory.remove(slug: slug)
                         onDeleted(slug)
                         dismiss()
                     }
                 }) { saved in
-                    self.recipe = saved
+                    update(saved)
                     scale = 1
                     checkedIngredients = []
                     doneSteps = []
@@ -137,7 +158,7 @@ public struct RecipeDetailView: View {
             RecipeImage(url: api.imageURL(for: recipe, size: .original), cornerRadius: 28)
                 .frame(height: recipe.hasImage ? (sizeClass == .regular ? 380 : 260) : 160)
                 .overlay(alignment: .bottomTrailing) {
-                    CoverImageMenu(recipe: recipe, api: api, onUpdated: { self.recipe = $0 }) {
+                    CoverImageMenu(recipe: recipe, api: api, onUpdated: { update($0) }) {
                         CoverImageButtonLabel(hasImage: recipe.hasImage)
                     }
                     .padding(14)
@@ -399,7 +420,7 @@ public struct RecipeDetailView: View {
 
     private func load() async {
         do {
-            recipe = try await api.recipe(slug: slug)
+            recipe = try await api.recipe(slug: currentSlug)
             loadError = nil
         } catch {
             if recipe == nil { loadError = error.localizedDescription }

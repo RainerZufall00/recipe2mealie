@@ -64,3 +64,28 @@ struct LocalSaveTests {
         #expect(api.recipes.isEmpty)
     }
 }
+
+@Suite(.serialized)
+struct ImportHistoryTests {
+    /// Mealie derives the slug from the name, so renaming a recipe moves it.
+    @Test func entryFollowsARenamedRecipe() {
+        let previous = ImportHistory.load()
+        defer {
+            ImportHistory.clear()
+            previous.reversed().forEach(ImportHistory.add)
+        }
+        ImportHistory.clear()
+        for slug in ["suppe", "pfannkuchen"] {
+            ImportHistory.add(ImportRecord(slug: slug, name: slug, sourceTitle: "Text", date: .now))
+        }
+        var renamed = Recipe(recipeID: "id", slug: "eierkuchen", name: "Eierkuchen")
+        renamed.image = "neu"
+        ImportHistory.update(slug: "pfannkuchen", with: renamed)
+        #expect(ImportHistory.load().map(\.slug) == ["eierkuchen", "suppe"])
+        #expect(ImportHistory.load().first?.name == "Eierkuchen")
+        #expect(ImportHistory.load().first?.imageKey == "neu")
+
+        ImportHistory.update(slug: "unbekannt", with: renamed)
+        #expect(ImportHistory.load().count == 2)
+    }
+}

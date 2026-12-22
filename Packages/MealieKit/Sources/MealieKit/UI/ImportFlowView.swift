@@ -58,7 +58,8 @@ public struct ImportFlowView: View {
             NavigationStack {
                 if let api = account.api {
                     RecipeDetailView(slug: recipe.slug, api: api, initial: recipe,
-                                     webURL: account.webURL(forRecipe: recipe.slug))
+                                     webURL: account.webURL(forRecipe: recipe.slug),
+                                     onUpdated: { _, changed in session.replaceRecipe(changed) })
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button(L("Fertig"), systemImage: "checkmark") { showingRecipe = nil }

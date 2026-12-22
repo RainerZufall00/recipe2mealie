@@ -56,7 +56,8 @@ struct RecipesView: View {
             .task { tags = (try? await account.api?.allTags()) ?? [] }
             .navigationDestination(for: RecipeSummary.self) { recipe in
                 if let api = account.api {
-                    RecipeDetailView(slug: recipe.slug, api: api, webURL: account.webURL(forRecipe: recipe.slug)) { slug in
+                    RecipeDetailView(slug: recipe.slug, api: api, webURL: account.webURL(forRecipe: recipe.slug),
+                                     onUpdated: update) { slug in
                         recipes.removeAll { $0.slug == slug }
                     }
                 }
@@ -74,6 +75,16 @@ struct RecipesView: View {
                 Text(deleteError ?? "")
             }
         }
+    }
+
+    /// Keeps the list in step with changes made on the recipe page; a new name moves the recipe.
+    private func update(slug: String, with recipe: Recipe) {
+        guard let index = recipes.firstIndex(where: { $0.slug == slug }) else { return }
+        recipes[index].slug = recipe.slug
+        recipes[index].name = recipe.name
+        recipes[index].image = recipe.image
+        recipes[index].totalTime = recipe.totalTime
+        recipes[index].cookTime = recipe.cookTime
     }
 
     private func delete(_ recipe: RecipeSummary) async {

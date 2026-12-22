@@ -117,6 +117,19 @@ public enum ImportHistory {
         save(load().filter { $0.slug != slug })
     }
 
+    /// Follows a recipe that was changed in the app. A new name gives it a new slug.
+    public static func update(slug: String, with recipe: Recipe) {
+        save(load().map { record in
+            guard record.slug == slug else { return record }
+            var record = record
+            record.slug = recipe.slug
+            record.name = recipe.displayName
+            record.recipeID = recipe.recipeID ?? record.recipeID
+            record.imageKey = recipe.image ?? record.imageKey
+            return record
+        })
+    }
+
     public static func clear() {
         AppGroup.defaults.removeObject(forKey: key)
     }

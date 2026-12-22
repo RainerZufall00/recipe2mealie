@@ -11,6 +11,8 @@ struct RecipesView: View {
     @State private var page = 0
     @State private var hasMore = true
     @State private var isLoading = false
+    /// Counts reloads, so a late answer to an older search isn't added to the current results.
+    @State private var generation = 0
     @State private var error: String?
     @State private var recipeToDelete: RecipeSummary?
     @State private var deleteError: String?
@@ -148,6 +150,7 @@ struct RecipesView: View {
     }
 
     private func reload() async {
+        generation += 1
         page = 0
         hasMore = true
         await loadPage(replacing: true)
@@ -160,11 +163,13 @@ struct RecipesView: View {
 
     private func loadPage(replacing: Bool) async {
         guard let api = account.api else { return }
+        let generation = generation
         isLoading = true
-        defer { isLoading = false }
+        defer { if generation == self.generation { isLoading = false } }
         do {
             let result = try await api.recipes(page: page + 1, perPage: pageSize,
                                                search: search, tagSlugs: Array(selectedTags))
+            guard generation == self.generation else { return }
             recipes = replacing ? result.items : recipes + result.items.filter { new in !recipes.contains { $0.slug == new.slug } }
             page = result.page
             hasMore = result.hasMore
@@ -172,6 +177,7 @@ struct RecipesView: View {
         } catch is CancellationError {
         } catch let urlError as URLError where urlError.code == .cancelled {
         } catch {
+            guard generation == self.generation else { return }
             self.error = error.localizedDescription
             if replacing { recipes = [] }
         }

@@ -23,7 +23,7 @@ Email: feedback@mail.mueller.ad
 
 | Data | Recipient | When |
 |---|---|---|
-| Server address, API token, recipes, photos, text and links you import | **Your own Mealie server** | When you sign in, browse recipes or import |
+| Server address, API token, HTTP headers you added, recipes, photos, text and links you import | **Your own Mealie server** | When you sign in, browse recipes or import |
 | Your sign-in with the OIDC provider (e.g. Pocket ID) | The provider your Mealie server is set up with, in the system browser | Only when you sign in with OIDC |
 | Links, texts and photos for "Mealie AI" imports | Your Mealie server, which passes them to the AI provider **you** configured in Mealie | Only when you choose Mealie AI |
 | YouTube video ID | Google (YouTube Data API) | When you import a YouTube link, to read its title and description |
@@ -49,14 +49,14 @@ Vision framework and Apple's on-device language model. The content does not leav
 finished recipe is saved to your Mealie server.
 
 ### Data stored on your device
-- Server address and API token, stored in the iOS keychain.
+- Server address, API token and any HTTP headers you added, stored in the iOS keychain.
 - Settings and a list of recently imported recipes.
 - Crash reports provided by iOS (MetricKit) and an optional diagnostics log. They stay on your device unless you
   share them yourself.
 
 Deleting the app removes this data. Signing out removes the token.
 
-If you turn on "Save to iCloud Keychain", the server address and API token are also saved in your iCloud
+If you turn on "Save to iCloud Keychain", the server address, API token and HTTP headers are also saved in your iCloud
 Keychain, so your other devices can connect without entering them again. iCloud Keychain is end-to-end
 encrypted by Apple; the developer has no access to it. Turning the option off removes the copy from iCloud.
 
@@ -90,7 +90,7 @@ E-Mail: feedback@mail.mueller.ad
 
 | Daten | Empfänger | Wann |
 |---|---|---|
-| Server-Adresse, API-Token, Rezepte sowie Fotos, Texte und Links, die du importierst | **Dein eigener Mealie-Server** | Beim Anmelden, Ansehen von Rezepten und Importieren |
+| Server-Adresse, API-Token, eigene HTTP-Header, Rezepte sowie Fotos, Texte und Links, die du importierst | **Dein eigener Mealie-Server** | Beim Anmelden, Ansehen von Rezepten und Importieren |
 | Deine Anmeldung beim OIDC-Anbieter (z. B. Pocket ID) | Der Anbieter, mit dem dein Mealie-Server eingerichtet ist, im Browser des Systems | Nur wenn du dich über OIDC anmeldest |
 | Links, Texte und Fotos bei Importen mit „Mealie AI“ | Dein Mealie-Server, der sie an den KI-Anbieter weitergibt, den **du** in Mealie eingerichtet hast | Nur wenn du Mealie AI wählst |
 | YouTube-Video-ID | Google (YouTube Data API) | Beim Import eines YouTube-Links, um Titel und Beschreibung zu lesen |
@@ -117,14 +117,14 @@ Apples Vision-Framework und Apples lokalem Sprachmodell ausgewertet. Die Inhalte
 nur das fertige Rezept wird in deinem Mealie-Server gespeichert.
 
 ### Auf dem Gerät gespeicherte Daten
-- Server-Adresse und API-Token, im Schlüsselbund von iOS.
+- Server-Adresse, API-Token und eigene HTTP-Header, im Schlüsselbund von iOS.
 - Einstellungen und eine Liste der zuletzt importierten Rezepte.
 - Absturzberichte von iOS (MetricKit) und ein optionales Diagnoseprotokoll. Sie bleiben auf dem Gerät, bis du
   sie selbst teilst.
 
 Beim Löschen der App werden diese Daten entfernt. Beim Abmelden wird der Token gelöscht.
 
-Schaltest du „Im iCloud-Schlüsselbund sichern“ ein, werden Server-Adresse und API-Token zusätzlich in deinem
+Schaltest du „Im iCloud-Schlüsselbund sichern“ ein, werden Server-Adresse, API-Token und eigene HTTP-Header zusätzlich in deinem
 iCloud-Schlüsselbund gespeichert, damit sich deine anderen Geräte ohne erneute Eingabe verbinden können. Der
 iCloud-Schlüsselbund ist von Apple Ende-zu-Ende-verschlüsselt; der Entwickler hat keinen Zugriff darauf.
 Schaltest du die Option aus, wird die Kopie aus iCloud gelöscht.

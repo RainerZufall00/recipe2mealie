@@ -67,6 +67,14 @@ public final class DemoMealieAPI: MealieAPI {
         RecipeTag(id: UUID().uuidString, name: name, slug: name.lowercased())
     }
 
+    public func shoppingLists() async throws -> [ShoppingList] { [ShoppingList(id: "demo", name: "Weekly groceries")] }
+
+    public func createShoppingList(name: String) async throws -> ShoppingList {
+        ShoppingList(id: UUID().uuidString, name: name)
+    }
+
+    public func addToShoppingList(id: String, _ addition: ShoppingListAddition) async throws {}
+
     public func importRecipe(from source: ImportSource, options: ImportOptions) -> AsyncThrowingStream<ImportEvent, Error> {
         let messages = source.kind.isVideo
             ? [L("Video wird heruntergeladen"), L("Audio wird mit KI transkribiert"),

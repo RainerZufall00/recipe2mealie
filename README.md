@@ -65,6 +65,8 @@ recipe data directly.
 - 📸 **Scan cookbooks** – document camera, photo library or pasted text
 - 📖 **Recipe browser** – search, tag filters, scale amounts (even from what you have left), cooking mode
 - 🔐 **Sign in your way** – Mealie account, API token or your OIDC provider (Pocket ID, Authentik, …)
+- 🛒 **Shopping list** – put a recipe's ingredients on a Mealie shopping list, scaled to your servings
+- 🛡️ **Works behind a proxy** – custom HTTP headers, e.g. for Cloudflare Access service tokens
 - ✏️ **Edit everything** – every field, plus cover images from camera, photos or Image Playground
 - 🔒 **Private by design** – no accounts, no analytics; recipes only go to *your* server
 

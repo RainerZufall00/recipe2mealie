@@ -27,6 +27,12 @@ public final class MealieAccount {
         var server: URL
         var token: String
         var user: MealieUser?
+        /// Nil in logins saved before 1.3.
+        var headers: [HTTPHeader]?
+
+        var client: MealieClient {
+            MealieClient(serverURL: server, token: token, session: .mealie(headers: headers ?? []))
+        }
     }
 
     public init() {
@@ -34,7 +40,7 @@ public final class MealieAccount {
         user = AppGroup.defaults.data(forKey: Self.userKey)
             .flatMap { try? JSONDecoder().decode(MealieUser.self, from: $0) }
         if let stored = Self.loadLogin() {
-            api = MealieClient(serverURL: stored.server, token: stored.token)
+            api = stored.client
             user = stored.user ?? user
         } else if let server = AppGroup.defaults.url(forKey: Self.serverKey),
                   let token = KeychainStore.shared.read(account: Self.tokenAccount) {
@@ -96,7 +102,7 @@ public final class MealieAccount {
     /// Signs in with the login saved in iCloud Keychain.
     public func signInFromICloud() async throws {
         guard let saved = Self.loadLogin(from: .iCloud) else { throw MealieError.unauthorized }
-        try await finishSignIn(serverURL: saved.server, token: saved.token)
+        try await finishSignIn(serverURL: saved.server, token: saved.token, headers: saved.headers ?? [])
     }
 
     /// Try the app without a server. Nothing is stored.
@@ -107,15 +113,17 @@ public final class MealieAccount {
         Task { user = try? await demo.currentUser() }
     }
 
-    public func signIn(server: String, apiToken: String) async throws {
+    public func signIn(server: String, headers: [HTTPHeader], apiToken: String) async throws {
         guard let url = MealieClient.normalizedServerURL(server) else { throw MealieError.invalidServerURL }
-        try await finishSignIn(serverURL: url, token: apiToken.trimmingCharacters(in: .whitespacesAndNewlines))
+        try await finishSignIn(serverURL: url, token: apiToken.trimmingCharacters(in: .whitespacesAndNewlines),
+                               headers: headers)
     }
 
-    public func signIn(server: String, username: String, password: String) async throws {
+    public func signIn(server: String, headers: [HTTPHeader], username: String, password: String) async throws {
         guard let url = MealieClient.normalizedServerURL(server) else { throw MealieError.invalidServerURL }
-        let token = try await MealieClient.signIn(serverURL: url, username: username, password: password)
-        try await finishSignIn(serverURL: url, token: token)
+        let token = try await MealieClient.signIn(serverURL: url, username: username, password: password,
+                                                  session: .mealie(headers: headers))
+        try await finishSignIn(serverURL: url, token: token, headers: headers)
     }
 
     /// Whether the server offers sign-in through its OIDC provider, and under which name.
@@ -126,31 +134,53 @@ public final class MealieAccount {
         case available(provider: String)
     }
 
-    public func oidcSupport(server: String) async -> OIDCSupport {
+    public func oidcSupport(server: String, headers: [HTTPHeader]) async -> OIDCSupport {
+        let session = URLSession.mealie(headers: headers)
         guard let url = MealieClient.normalizedServerURL(server),
-              let info = try? await MealieClient.appInfo(serverURL: url), info.enableOidc == true else { return .unavailable }
+              let info = try? await MealieClient.appInfo(serverURL: url, session: session),
+              info.enableOidc == true else { return .unavailable }
         let provider = info.oidcProviderName?.nilIfBlank ?? "OIDC"
-        guard (try? await MealieClient.oidcConfig(serverURL: url)) != nil else { return .needsNewerMealie(provider: provider) }
+        guard (try? await MealieClient.oidcConfig(serverURL: url, session: session)) != nil else {
+            return .needsNewerMealie(provider: provider)
+        }
         return .available(provider: provider)
     }
 
     /// Prepares an OIDC sign-in. Open its `url` in the system browser, then pass the redirect it
     /// ends on to `finishOIDCSignIn`.
-    public func startOIDCSignIn(server: String) async throws -> OIDCAuthorization {
+    public func startOIDCSignIn(server: String, headers: [HTTPHeader]) async throws -> OIDCAuthorization {
         guard let url = MealieClient.normalizedServerURL(server) else { throw MealieError.invalidServerURL }
-        guard let config = try await MealieClient.oidcConfig(serverURL: url) else { throw MealieError.oidcUnavailable }
+        guard let config = try await MealieClient.oidcConfig(serverURL: url, session: .mealie(headers: headers)) else {
+            throw MealieError.oidcUnavailable
+        }
         return try OIDCAuthorization(serverURL: url, config: config)
     }
 
-    public func finishOIDCSignIn(_ authorization: OIDCAuthorization, callback: URL) async throws {
-        let token = try await MealieClient.signIn(with: authorization, callback: callback)
-        try await finishSignIn(serverURL: authorization.serverURL, token: token)
+    public func finishOIDCSignIn(_ authorization: OIDCAuthorization, callback: URL, headers: [HTTPHeader]) async throws {
+        let token = try await MealieClient.signIn(with: authorization, callback: callback,
+                                                  session: .mealie(headers: headers))
+        try await finishSignIn(serverURL: authorization.serverURL, token: token, headers: headers)
     }
 
     /// Checks that the server is reachable and actually Mealie.
-    public func checkServer(_ server: String) async throws -> MealieAppInfo {
+    public func checkServer(_ server: String, headers: [HTTPHeader]) async throws -> MealieAppInfo {
         guard let url = MealieClient.normalizedServerURL(server) else { throw MealieError.invalidServerURL }
-        return try await MealieClient.appInfo(serverURL: url)
+        return try await MealieClient.appInfo(serverURL: url, session: .mealie(headers: headers))
+    }
+
+    /// The extra headers sent to the current server.
+    public var headers: [HTTPHeader] { isDemo ? [] : Self.loadLogin()?.headers ?? [] }
+
+    /// Changes the extra headers, if the server still answers with them.
+    public func setHeaders(_ headers: [HTTPHeader]) async throws {
+        guard !isDemo, let login = Self.loadLogin() else { return }
+        try await finishSignIn(serverURL: login.server, token: login.token, headers: headers)
+    }
+
+    /// The version of the current server, for feedback.
+    public func serverVersion() async -> String? {
+        guard !isDemo, let serverURL else { return nil }
+        return try? await MealieClient.appInfo(serverURL: serverURL, session: .mealie(headers: headers)).version
     }
 
     public func refreshUser() async {
@@ -175,11 +205,14 @@ public final class MealieAccount {
         api?.webURL(for: slug, groupSlug: user?.groupSlug)
     }
 
-    private func finishSignIn(serverURL: URL, token: String) async throws {
+    private func finishSignIn(serverURL: URL, token: String, headers: [HTTPHeader]) async throws {
         guard !token.isEmpty else { throw MealieError.unauthorized }
-        let client = MealieClient(serverURL: serverURL, token: token)
+        let usable = headers.filter(\.isUsable).map(\.trimmed)
+        var login = StoredLogin(server: serverURL, token: token, headers: usable.isEmpty ? nil : usable)
+        let client = login.client
         let user = try await client.currentUser()
-        Self.saveLogin(StoredLogin(server: serverURL, token: token, user: user))
+        login.user = user
+        Self.saveLogin(login)
         AppGroup.defaults.set(serverURL, forKey: Self.serverKey)
         api = client
         isDemo = false

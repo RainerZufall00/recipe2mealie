@@ -353,7 +353,7 @@ private struct HistoryRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RecipeImage(url: imageURL, cornerRadius: 14)
+            RecipeImage(url: imageURL, session: account.api?.imageSession, cornerRadius: 14)
                 .frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 4) {
                 Text(record.name)

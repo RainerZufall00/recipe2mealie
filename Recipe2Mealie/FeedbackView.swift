@@ -110,8 +110,7 @@ struct FeedbackView: View {
     }
 
     private func loadMealieVersion() async {
-        guard !account.isDemo, let server = account.serverURL else { return }
-        mealieVersion = try? await MealieClient.appInfo(serverURL: server).version
+        mealieVersion = await account.serverVersion()
     }
 
     // MARK: GitHub

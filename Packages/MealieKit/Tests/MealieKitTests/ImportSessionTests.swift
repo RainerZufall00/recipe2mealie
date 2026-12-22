@@ -45,6 +45,9 @@ final class FakeMealie: MealieAPI, @unchecked Sendable {
     func probeRecipe(at url: URL) async throws -> String? { nil }
     func allTags() async throws -> [RecipeTag] { [] }
     func createTag(name: String) async throws -> RecipeTag { RecipeTag(id: nil, name: name, slug: name) }
+    func shoppingLists() async throws -> [ShoppingList] { [] }
+    func createShoppingList(name: String) async throws -> ShoppingList { ShoppingList(id: name, name: name) }
+    func addToShoppingList(id: String, _ addition: ShoppingListAddition) async throws {}
     func importRecipe(from source: ImportSource, options: ImportOptions) -> AsyncThrowingStream<ImportEvent, Error> {
         imports += 1
         return AsyncThrowingStream {

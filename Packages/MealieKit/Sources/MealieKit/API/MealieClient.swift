@@ -22,9 +22,15 @@ public protocol MealieAPI: Sendable {
     func probeRecipe(at url: URL) async throws -> String?
     func allTags() async throws -> [RecipeTag]
     func createTag(name: String) async throws -> RecipeTag
+    func shoppingLists() async throws -> [ShoppingList]
+    func createShoppingList(name: String) async throws -> ShoppingList
+    /// Mealie merges the ingredients with what is already on the list.
+    func addToShoppingList(id: String, _ addition: ShoppingListAddition) async throws
     func importRecipe(from source: ImportSource, options: ImportOptions) -> AsyncThrowingStream<ImportEvent, Error>
     /// Where a recipe's cover image lives. Has a default for Mealie servers.
     func imageURL(recipeID: String, cacheKey: String?, size: RecipeImageSize) -> URL
+    /// What to load the server's images with when it only answers requests with extra headers.
+    var imageSession: URLSession? { get }
 }
 
 public enum RecipeImageSize: String, Sendable {
@@ -34,6 +40,8 @@ public enum RecipeImageSize: String, Sendable {
 }
 
 extension MealieAPI {
+    public var imageSession: URLSession? { nil }
+
     public func imageURL(recipeID: String, cacheKey: String?, size: RecipeImageSize) -> URL {
         var url = serverURL.appending(path: "api/media/recipes/\(recipeID)/images/\(size.rawValue).webp")
         if let cacheKey { url.append(queryItems: [URLQueryItem(name: "version", value: cacheKey)]) }
@@ -65,6 +73,8 @@ public enum MealieError: LocalizedError, Equatable {
     case server(status: Int, message: String?)
     case unexpectedResponse
     case streamEnded
+    /// Something in front of Mealie answered with a redirect, usually to its own login page.
+    case redirected
     case oidcUnavailable
     case oidcFailed(message: String?)
 
@@ -84,6 +94,8 @@ public enum MealieError: LocalizedError, Equatable {
             L("Unerwartete Antwort vom Server.")
         case .streamEnded:
             L("Die Verbindung zu Mealie wurde unterbrochen, bevor der Import fertig war.")
+        case .redirected:
+            L("Der Server leitet zu einer anderen Seite um, vermutlich zur Anmeldung eines vorgeschalteten Dienstes. Stimmen Adresse und HTTP-Header?")
         case .oidcUnavailable:
             L("Dieser Mealie-Server bietet keine OIDC-Anmeldung für Apps an. Dafür braucht es Mealie 3.23 oder neuer mit eingerichtetem OIDC.")
         case .oidcFailed(let message):
@@ -102,6 +114,8 @@ public final class MealieClient: MealieAPI {
         self.token = token
         self.session = session
     }
+
+    public var imageSession: URLSession? { session === URLSession.mealie ? nil : session }
 
     // MARK: Sign-in (no token yet)
 
@@ -276,6 +290,26 @@ public final class MealieClient: MealieAPI {
         return try await send(path: "api/organizers/tags", method: "POST", body: body)
     }
 
+    public func shoppingLists() async throws -> [ShoppingList] {
+        let page: Page<ShoppingList> = try await send(path: "api/households/shopping/lists", query: [
+            URLQueryItem(name: "perPage", value: "-1"),
+            URLQueryItem(name: "orderBy", value: "name"),
+            URLQueryItem(name: "orderDirection", value: "asc")
+        ])
+        return page.items
+    }
+
+    public func createShoppingList(name: String) async throws -> ShoppingList {
+        let body = try JSONSerialization.data(withJSONObject: ["name": name])
+        return try await send(path: "api/households/shopping/lists", method: "POST", body: body)
+    }
+
+    public func addToShoppingList(id: String, _ addition: ShoppingListAddition) async throws {
+        let request = makeRequest(path: "api/households/shopping/lists/\(id)/recipe", method: "POST",
+                                  body: try JSONEncoder().encode([addition]))
+        _ = try await Self.data(for: request, session: session)
+    }
+
     public func importRecipe(from source: ImportSource, options: ImportOptions) -> AsyncThrowingStream<ImportEvent, Error> {
         let request: URLRequest
         do {
@@ -404,6 +438,7 @@ public final class MealieClient: MealieAPI {
 
     static func error(status: Int, body: Data) -> MealieError {
         switch status {
+        case 300..<400: return .redirected
         case 401: return .unauthorized
         case 403: return .forbidden
         case 404: return .notFound

@@ -190,7 +190,7 @@ private struct RecipeCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            RecipeImage(url: account.api?.imageURL(for: recipe), cornerRadius: 20)
+            RecipeImage(url: account.api?.imageURL(for: recipe), session: account.api?.imageSession, cornerRadius: 20)
                 .aspectRatio(4 / 3, contentMode: .fit)
 
             Text(recipe.displayName)

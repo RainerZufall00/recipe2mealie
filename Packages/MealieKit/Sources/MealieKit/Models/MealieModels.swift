@@ -244,6 +244,41 @@ public struct IngredientFood: Codable, Hashable, Sendable {
     public var id: String?
     public var name: String
     public var pluralName: String?
+    /// The shopping list section the food belongs to.
+    public var labelId: String?
+    /// Slugs of the households that marked the food as "on hand".
+    public var householdsWithIngredientFood: [String]?
+
+    public func isOnHand(in household: String?) -> Bool {
+        guard let household else { return false }
+        return householdsWithIngredientFood?.contains(household) == true
+    }
+}
+
+public struct ShoppingList: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String?
+
+    public var displayName: String { name?.nilIfBlank ?? L("Einkaufsliste") }
+}
+
+/// Ingredients of one recipe for a shopping list, as Mealie's web UI sends them.
+public struct ShoppingListAddition: Encodable, Sendable {
+    var recipeId: String
+    var recipeIncrementQuantity: Double
+    var recipeIngredients: [RecipeIngredient]
+
+    public init(recipeID: String, ingredients: [RecipeIngredient], scale: Double) {
+        recipeId = recipeID
+        recipeIncrementQuantity = scale
+        recipeIngredients = ingredients.map { ingredient in
+            // Mealie multiplies `quantity`, but can't scale an amount that is only part of the text.
+            guard (ingredient.quantity ?? 0) == 0, ingredient.unit == nil, ingredient.food == nil else { return ingredient }
+            var ingredient = ingredient
+            ingredient.note = ingredient.text(scaledBy: scale)
+            return ingredient
+        }
+    }
 }
 
 public struct RecipeStep: Codable, Hashable, Sendable {
@@ -337,6 +372,7 @@ public struct MealieUser: Codable, Hashable, Sendable {
     public var email: String?
     public var groupSlug: String?
     public var household: String?
+    public var householdSlug: String?
 
     public var displayName: String { fullName?.nilIfBlank ?? username ?? email ?? "Mealie" }
 }

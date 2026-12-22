@@ -22,6 +22,7 @@ struct WelcomeView: View {
     }
 
     @State private var server = ""
+    @State private var headers: [HTTPHeader] = []
     @State private var method = Method.token
     @State private var token = ""
     @State private var username = ""
@@ -87,6 +88,15 @@ struct WelcomeView: View {
                 } footer: {
                     if case .needsNewerMealie(let provider) = oidc {
                         Text("Für die Anmeldung mit \(provider) braucht die App Mealie 3.23 oder neuer.")
+                    }
+                }
+
+                Section {
+                    DisclosureGroup("Eigene HTTP-Header") {
+                        Text("Nur nötig, wenn dein Server hinter einem Dienst wie Cloudflare Access steht. Die App schickt die Header mit jeder Anfrage an deinen Mealie-Server und sichert sie im Schlüsselbund.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        HeaderFields(headers: $headers)
                     }
                 }
 
@@ -163,11 +173,11 @@ struct WelcomeView: View {
             .contentMargins(.horizontal, formWidth > 600 ? (formWidth - 560) / 2 : nil, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { formWidth = $0 }
             .task { account.refreshICloudLogin() }
-            .task(id: server) {
+            .task(id: [server] + headers.flatMap { [$0.name, $0.value] }) {
                 // Wait until the address is typed out before asking the server.
                 try? await Task.sleep(for: .milliseconds(600))
                 guard !Task.isCancelled else { return }
-                let support = await account.oidcSupport(server: server)
+                let support = await account.oidcSupport(server: server, headers: headers)
                 if !Task.isCancelled { oidc = support }
             }
             .onChange(of: scenePhase) { _, phase in
@@ -196,10 +206,10 @@ struct WelcomeView: View {
         isConnecting = true
         defer { isConnecting = false }
         do {
-            _ = try await account.checkServer(server)
+            _ = try await account.checkServer(server, headers: headers)
             switch method {
-            case .token: try await account.signIn(server: server, apiToken: token)
-            case .password: try await account.signIn(server: server, username: username, password: password)
+            case .token: try await account.signIn(server: server, headers: headers, apiToken: token)
+            case .password: try await account.signIn(server: server, headers: headers, username: username, password: password)
             }
             // Empty the secure fields before the view goes away, so iOS doesn't offer to save them.
             token = ""
@@ -217,13 +227,13 @@ struct WelcomeView: View {
         isConnecting = true
         defer { isConnecting = false }
         do {
-            let authorization = try await account.startOIDCSignIn(server: server)
+            let authorization = try await account.startOIDCSignIn(server: server, headers: headers)
             let callback = try await webAuthenticationSession.authenticate(
                 using: authorization.url,
                 callback: .customScheme(OIDCAuthorization.callbackScheme),
                 additionalHeaderFields: [:]
             )
-            try await account.finishOIDCSignIn(authorization, callback: callback)
+            try await account.finishOIDCSignIn(authorization, callback: callback, headers: headers)
             if saveToICloud { account.setSavedToICloud(true) }
         } catch let sessionError as ASWebAuthenticationSessionError where sessionError.code == .canceledLogin {
             // The user closed the browser.

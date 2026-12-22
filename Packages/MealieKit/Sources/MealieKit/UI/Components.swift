@@ -12,10 +12,13 @@ extension ShapeStyle where Self == Color {
 /// Recipe photo from Mealie with a warm placeholder while loading or when there is none.
 public struct RecipeImage: View {
     let url: URL?
+    let session: URLSession?
     var cornerRadius: CGFloat = 20
 
-    public init(url: URL?, cornerRadius: CGFloat = 20) {
+    /// `session` is the server's `imageSession`; only pass it for images from there.
+    public init(url: URL?, session: URLSession? = nil, cornerRadius: CGFloat = 20) {
         self.url = url
+        self.session = session
         self.cornerRadius = cornerRadius
     }
 
@@ -23,12 +26,16 @@ public struct RecipeImage: View {
         Rectangle()
             .fill(.clear)
             .overlay {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFill().transition(.opacity)
-                    default:
-                        placeholder
+                if let session {
+                    SessionImage(url: url, session: session) { placeholder }
+                } else {
+                    AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
+                        switch phase {
+                        case .success(let image):
+                            image.resizable().scaledToFill().transition(.opacity)
+                        default:
+                            placeholder
+                        }
                     }
                 }
             }
@@ -43,6 +50,31 @@ public struct RecipeImage: View {
                     .font(.title)
                     .foregroundStyle(.brand.opacity(0.7))
             }
+    }
+}
+
+/// `AsyncImage` for servers that need extra headers, which it can't send.
+private struct SessionImage<Placeholder: View>: View {
+    let url: URL?
+    let session: URLSession
+    @ViewBuilder let placeholder: Placeholder
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack {
+            if let image {
+                Image(uiImage: image).resizable().scaledToFill().transition(.opacity)
+            } else {
+                placeholder
+            }
+        }
+        .task(id: url) {
+            image = nil
+            guard let url, let (data, response) = try? await session.data(from: url),
+                  (response as? HTTPURLResponse)?.statusCode == 200,
+                  let loaded = await UIImage(data: data)?.byPreparingForDisplay(), !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { image = loaded }
+        }
     }
 }
 

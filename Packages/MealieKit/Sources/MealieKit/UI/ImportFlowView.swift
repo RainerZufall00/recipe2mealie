@@ -494,7 +494,7 @@ struct ImportResultCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            RecipeImage(url: api?.imageURL(for: recipe, size: .original), cornerRadius: 0)
+            RecipeImage(url: api?.imageURL(for: recipe, size: .original), session: api?.imageSession, cornerRadius: 0)
                 .frame(height: 200)
                 .overlay(alignment: .topLeading) {
                     Label(L("Gespeichert"), systemImage: "checkmark.seal.fill")

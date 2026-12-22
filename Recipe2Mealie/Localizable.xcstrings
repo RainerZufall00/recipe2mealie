@@ -1204,6 +1204,76 @@
           }
         }
       }
+    },
+    "Eigene HTTP-Header" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom HTTP headers"
+          }
+        }
+      }
+    },
+    "Header hinzufügen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add header"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "Wert" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Value"
+          }
+        }
+      }
+    },
+    "Sichern" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "Wird nicht mitgeschickt: Der Name ist ungültig, oder die App setzt diesen Header selbst." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not sent: the name is invalid, or the app sets this header itself."
+          }
+        }
+      }
+    },
+    "Nur nötig, wenn dein Server hinter einem Dienst wie Cloudflare Access steht. Die App schickt die Header mit jeder Anfrage an deinen Mealie-Server und sichert sie im Schlüsselbund." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only needed if your server is behind a service like Cloudflare Access. The app sends the headers with every request to your Mealie server and keeps them in the keychain."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

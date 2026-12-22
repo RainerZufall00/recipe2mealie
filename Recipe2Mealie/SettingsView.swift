@@ -24,6 +24,7 @@ struct SettingsView: View {
                         }
                     }
                     if !account.isDemo {
+                        NavigationLink("Eigene HTTP-Header") { HeadersView() }
                         Toggle("Im iCloud-Schlüsselbund sichern", isOn: Binding(
                             get: { account.isSavedToICloud },
                             set: { account.setSavedToICloud($0) }

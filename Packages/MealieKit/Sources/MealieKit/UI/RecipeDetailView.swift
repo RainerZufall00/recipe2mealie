@@ -35,8 +35,9 @@ public struct RecipeDetailView: View {
     @State private var checkedIngredients: Set<Int> = []
     @State private var doneSteps: Set<Int> = []
     @State private var cookMode = false
-    @State private var cookModeNotice: String?
+    @State private var notice: Notice?
     @State private var editing = false
+    @State private var addingToShoppingList = false
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.keepScreenAwake) private var keepScreenAwake
@@ -51,6 +52,12 @@ public struct RecipeDetailView: View {
         self.onUpdated = onUpdated
         self.onDeleted = onDeleted
         _recipe = State(initialValue: initial)
+    }
+
+    /// Shown at the top for a moment.
+    private struct Notice: Equatable {
+        let text: String
+        let symbol: String
     }
 
     /// Where the recipe lives now, also after it was renamed here.
@@ -85,8 +92,8 @@ public struct RecipeDetailView: View {
         .task(id: slug) { await load() }
         .onDisappear { if cookMode { keepScreenAwake?(false) } }
         .overlay(alignment: .top) {
-            if let cookModeNotice {
-                Label(cookModeNotice, systemImage: cookMode ? "frying.pan.fill" : "frying.pan")
+            if let notice {
+                Label(notice.text, systemImage: notice.symbol)
                     .font(.subheadline.weight(.medium))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
@@ -96,11 +103,11 @@ public struct RecipeDetailView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .task(id: cookModeNotice) {
-            guard cookModeNotice != nil else { return }
+        .task(id: notice) {
+            guard notice != nil else { return }
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
-            withAnimation { cookModeNotice = nil }
+            withAnimation { notice = nil }
         }
         .sheet(isPresented: $editing) {
             if let recipe {
@@ -155,7 +162,7 @@ public struct RecipeDetailView: View {
 
     private func header(_ recipe: Recipe) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            RecipeImage(url: api.imageURL(for: recipe, size: .original), cornerRadius: 28)
+            RecipeImage(url: api.imageURL(for: recipe, size: .original), session: api.imageSession, cornerRadius: 28)
                 .frame(height: recipe.hasImage ? (sizeClass == .regular ? 380 : 260) : 160)
                 .overlay(alignment: .bottomTrailing) {
                     CoverImageMenu(recipe: recipe, api: api, onUpdated: { update($0) }) {
@@ -262,6 +269,18 @@ public struct RecipeDetailView: View {
                 Text(L("Halte eine Zutat gedrückt, um alles auf die Menge umzurechnen, die du hast."))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            }
+
+            if let recipeID = recipe.recipeID, recipe.ingredients.contains(where: { !$0.isSectionHeader }) {
+                Button(L("Zur Einkaufsliste hinzufügen"), systemImage: "cart.badge.plus") { addingToShoppingList = true }
+                    .buttonStyle(.glass)
+                    .sheet(isPresented: $addingToShoppingList) {
+                        ShoppingListSheet(recipe: recipe, recipeID: recipeID, api: api, scale: scale) { list in
+                            withAnimation {
+                                notice = Notice(text: L("Zu „\(list)“ hinzugefügt"), symbol: "cart.fill.badge.plus")
+                            }
+                        }
+                    }
             }
         }
         .alert(L("Wie viel hast du?"), isPresented: Binding(get: { amountPrompt != nil },
@@ -401,8 +420,10 @@ public struct RecipeDetailView: View {
                     keepScreenAwake(cookMode)
                     // The pan alone doesn't say what cooking mode does.
                     withAnimation {
-                        cookModeNotice = cookMode ? L("Kochmodus: Der Bildschirm bleibt an, die Schritte sind größer.")
-                                                  : L("Kochmodus aus")
+                        notice = cookMode
+                            ? Notice(text: L("Kochmodus: Der Bildschirm bleibt an, die Schritte sind größer."),
+                                     symbol: "frying.pan.fill")
+                            : Notice(text: L("Kochmodus aus"), symbol: "frying.pan")
                     }
                 } label: {
                     Label(cookMode ? L("Kochmodus beenden") : L("Kochmodus"),

@@ -50,6 +50,12 @@ Step-by-step instructions for Pocket ID, Authentik and Keycloak and troubleshoot
 Check that the address includes `https://` (or `http://` on your home network) and that the server is reachable
 from your iPhone, e.g. by opening the address in Safari. Mealie version 3.x is recommended.
 
+**My server is behind Cloudflare Access or another sign-in proxy.**
+Open **Custom HTTP headers** below the server address, or later in the settings, and add the headers your proxy
+expects. For a Cloudflare Access service token these are `CF-Access-Client-Id` and `CF-Access-Client-Secret`; the
+Access application needs a policy with the action *Service Auth* for that token. The app sends the headers only to
+your Mealie server.
+
 **Video imports fail or say AI is not configured.**
 Videos are processed by your Mealie server. It needs an
 [AI provider](https://mealie.io/documentation/getting-started/installation/ai-providers/) with audio
@@ -119,6 +125,12 @@ Englisch) im [README](https://github.com/RainerZufall00/recipe2mealie#-sign-in-w
 **Die App verbindet sich nicht mit meinem Server.**
 Prüfe, ob die Adresse mit `https://` beginnt (im Heimnetz ggf. `http://`) und ob der Server vom iPhone aus
 erreichbar ist, z. B. indem du die Adresse in Safari öffnest. Empfohlen ist Mealie 3.x.
+
+**Mein Server steht hinter Cloudflare Access oder einem anderen Anmelde-Proxy.**
+Öffne unter der Server-Adresse **Eigene HTTP-Header**, oder später in den Einstellungen, und trage die Header ein,
+die dein Proxy erwartet. Bei einem Service-Token von Cloudflare Access sind das `CF-Access-Client-Id` und
+`CF-Access-Client-Secret`; die Access-Anwendung braucht dafür eine Richtlinie mit der Aktion *Service Auth*. Die App
+schickt die Header nur an deinen Mealie-Server.
 
 **Video-Importe schlagen fehl oder melden, dass keine KI eingerichtet ist.**
 Videos verarbeitet dein Mealie-Server. Dafür muss dort ein

@@ -196,6 +196,13 @@ struct LinkTests {
         #expect(video.withoutTrackingParameters.absoluteString == "https://www.youtube.com/watch?v=abc")
     }
 
+    @Test func keepsEncodedCharactersInLinks() {
+        let url = URL(string: "https://a.example/r?q=K%C3%A4se%2BSpeck&utm_source=x&t=a%26b")!
+        #expect(url.withoutTrackingParameters.absoluteString == "https://a.example/r?q=K%C3%A4se%2BSpeck&t=a%26b")
+        let clean = URL(string: "https://a.example/r?a=1+2&b")!
+        #expect(clean.withoutTrackingParameters == clean)
+    }
+
     @Test func findsLinkInSharedText() {
         let text = "Schau mal! https://youtube.com/shorts/abc123?si=x 😋"
         #expect(URL.firstWebLink(in: text)?.host() == "youtube.com")

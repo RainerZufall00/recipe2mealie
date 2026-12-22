@@ -129,8 +129,10 @@ extension URL {
         guard var components = URLComponents(url: self, resolvingAgainstBaseURL: false) else { return self }
         let tracking: Set<String> = ["si", "feature", "igsh", "igshid", "utm_source", "utm_medium",
                                      "utm_campaign", "utm_term", "utm_content", "fbclid"]
-        components.queryItems = components.queryItems?.filter { !tracking.contains($0.name.lowercased()) }
-        if components.queryItems?.isEmpty == true { components.queryItems = nil }
+        // The encoded items, because decoding and encoding again turns "%2B" into "+".
+        components.percentEncodedQueryItems = components.percentEncodedQueryItems?
+            .filter { !tracking.contains($0.name.lowercased()) }
+        if components.percentEncodedQueryItems?.isEmpty == true { components.percentEncodedQueryItems = nil }
         return components.url ?? self
     }
 

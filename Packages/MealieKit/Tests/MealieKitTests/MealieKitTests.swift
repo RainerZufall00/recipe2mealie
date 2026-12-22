@@ -112,6 +112,16 @@ struct FormattingTests {
         #expect(scaled("4 Bananen", 1) == "4 Bananen")
     }
 
+    @Test func readsEnglishThousands() {
+        #expect(RecipeIngredient.freeText("1,000 g flour").text(scaledBy: 2) == "2000 g flour")
+        #expect(RecipeIngredient.freeText("1,500 ml water").text(scaledBy: 2) == "3000 ml water")
+        // German recipes write decimals with a comma, sometimes with three digits.
+        #expect(RecipeIngredient.freeText("1,250 kg Kartoffeln").text(scaledBy: 2) == "2½ kg Kartoffeln")
+        #expect(RecipeIngredient.freeText("1,500 l Wasser").text(scaledBy: 2) == "3 l Wasser")
+        #expect(RecipeIngredient.freeText("0,125 l Milch").text(scaledBy: 2) == "¼ l Milch")
+        #expect(RecipeIngredient.freeText("1,5 g Salz").text(scaledBy: 2) == "3 g Salz")
+    }
+
     @Test func scaledAmountIsSeparateForHighlighting() {
         let parts = RecipeIngredient.freeText("4 Bananen").scaledText(by: 0.5)
         #expect(parts.before == "")

@@ -104,14 +104,22 @@ public enum RecipeFormat {
         guard let regex = try? Regex(pattern),
               let match = try? regex.prefixMatch(in: text),
               let first = match["first"]?.substring, let start = match["first"]?.range?.lowerBound,
-              let firstValue = amount(from: first) else { return nil }
+              let firstValue = lineAmount(first, in: text) else { return nil }
         var values = [firstValue]
         var end = first.endIndex
-        if let second = match["second"]?.substring, let secondValue = amount(from: second) {
+        if let second = match["second"]?.substring, let secondValue = lineAmount(second, in: text) {
             values.append(secondValue)
             end = second.endIndex
         }
         return LeadingAmount(values: values, range: start..<end)
+    }
+
+    /// "1,000 g" is an English thousand, but "1,250 kg" a German decimal: nobody cooks with a ton.
+    private static func lineAmount(_ number: Substring, in line: String) -> Double? {
+        let unit = line[number.endIndex...].drop(while: \.isWhitespace).prefix(while: \.isLetter).lowercased()
+        let isDecimal = ["kg", "l", "liter", "litre", "liters", "litres"].contains(unit)
+        guard !isDecimal, number.wholeMatch(of: #/[1-9]\d{0,2},\d{3}/#) != nil else { return amount(from: number) }
+        return Double(number.replacing(",", with: ""))
     }
 
     /// Reads an amount the way recipes write it: "2", "1,5", "1.5", "1/2", "1 1/2", "½" or "1½".

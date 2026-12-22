@@ -67,6 +67,14 @@ struct FormattingTests {
         #expect(Draft.editableDuration("über Nacht") == "über Nacht")
     }
 
+    /// Such a value in one recipe crashed the whole recipe list.
+    @Test func absurdNumbersAreShownAsWritten() {
+        #expect(RecipeFormat.duration("PT99999999999999999999H") == "PT99999999999999999999H")
+        #expect(RecipeFormat.duration("9000000000000000000 hours") == "9000000000000000000 hours")
+        #expect(!RecipeFormat.quantity(1e30).isEmpty)
+        #expect(RecipeFormat.quantity(.infinity) == "∞")
+    }
+
     @Test func quantities() {
         #expect(RecipeFormat.quantity(0.5) == "½")
         #expect(RecipeFormat.quantity(1.5) == "1½")

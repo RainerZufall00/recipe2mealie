@@ -1,6 +1,9 @@
 import Foundation
 
 public enum RecipeFormat {
+    /// About two years. Anything beyond is a mistake in the recipe, and huge values don't fit an Int.
+    private static let maxMinutes = 1_000_000
+
     /// Mealie stores times as free text ("25 Minuten", "3 hours") or ISO 8601 ("PT1H30M").
     public static func duration(_ raw: String?) -> String? {
         guard let raw = raw?.nilIfBlank else { return nil }
@@ -23,8 +26,9 @@ public enum RecipeFormat {
             default: continue
             }
         }
-        let total = Int((hours * 60 + minutes).rounded())
-        guard total > 0 else { return raw }
+        let sum = (hours * 60 + minutes).rounded()
+        guard sum > 0, sum <= Double(maxMinutes) else { return raw }
+        let total = Int(sum)
         let components = DateComponents(minute: total)
         let formatter = DateComponentsFormatter()
         formatter.allowedUnits = total >= 60 ? [.hour, .minute] : [.minute]
@@ -55,7 +59,7 @@ public enum RecipeFormat {
                 pendingValue = number
                 continue
             }
-            guard let value = pendingValue,
+            guard let value = pendingValue, value <= maxMinutes,
                   let unit = units.first(where: { $0.names.contains(token) }) else { return nil }
             total += value * unit.minutes
             pendingValue = nil
@@ -69,6 +73,7 @@ public enum RecipeFormat {
     }
 
     public static func quantity(_ value: Double) -> String {
+        guard abs(value) < 1e15 else { return value.formatted() }
         // "333,33 g" after scaling is no help in the kitchen.
         if value >= 10 { return String(Int(value.rounded())) }
         let whole = value.rounded(.down)

@@ -236,7 +236,8 @@ public struct ImportFlowView: View {
             ImportProgressCard(session: session)
 
             VStack(alignment: .leading, spacing: 12) {
-                Label(L("Import fehlgeschlagen"), systemImage: "exclamationmark.triangle.fill")
+                Label(session.isSavedInMealie ? L("Rezept nicht geladen") : L("Import fehlgeschlagen"),
+                      systemImage: "exclamationmark.triangle.fill")
                     .font(.headline)
                     .foregroundStyle(.orange)
                 Text(message)

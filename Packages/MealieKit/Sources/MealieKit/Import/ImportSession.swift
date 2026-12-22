@@ -40,6 +40,9 @@ public final class ImportSession: Identifiable {
     private var task: Task<Void, Never>?
     /// The source the last attempt used, so "try again" repeats the same choice.
     private var activeSource: ImportSource?
+    /// Set once Mealie has saved the recipe. From then on only loading it can fail.
+    private var savedSlug: String?
+    public var isSavedInMealie: Bool { savedSlug != nil }
 
     public init(source: ImportSource, api: any MealieAPI) {
         self.source = source
@@ -157,7 +160,7 @@ public final class ImportSession: Identifiable {
     /// When the video itself failed, the description is worth a try even if it doesn't look like a
     /// recipe to the heuristics; Mealie AI may still find one.
     public var descriptionFallback: ImportSource? {
-        guard case .failed = phase, activeSource == source else { return nil }
+        guard case .failed = phase, activeSource == source, !isSavedInMealie else { return nil }
         return descriptionText.map(ImportSource.text)
     }
 
@@ -172,6 +175,7 @@ public final class ImportSession: Identifiable {
         guard !isRunning else { return }
         let importSource = override ?? source
         activeSource = importSource
+        savedSlug = nil
         phase = .running
         startedAt = .now
         canRetryWithServerAI = false
@@ -193,12 +197,8 @@ public final class ImportSession: Identifiable {
                     case .progress(let message):
                         self.advance(to: message)
                     case .done(let slug):
-                        self.advance(to: L("Rezept wird geladen"))
-                        var recipe = try await api.recipe(slug: slug)
-                        if let link = self.linkToKeep(for: importSource), recipe.orgURL?.nilIfBlank == nil {
-                            recipe = try await api.updateRecipe(slug: slug, changes: RecipePatch(orgURL: link))
-                        }
-                        self.finish(with: recipe)
+                        self.savedSlug = slug
+                        try await self.loadSaved(slug, importedFrom: importSource)
                     case .failed(let message):
                         self.fail(message)
                     }
@@ -213,9 +213,33 @@ public final class ImportSession: Identifiable {
         }
     }
 
+    private func loadSaved(_ slug: String, importedFrom importSource: ImportSource) async throws {
+        advance(to: L("Rezept wird geladen"))
+        var recipe = try await api.recipe(slug: slug)
+        if let link = linkToKeep(for: importSource), recipe.orgURL?.nilIfBlank == nil,
+           let linked = try? await api.updateRecipe(slug: slug, changes: RecipePatch(orgURL: link)) {
+            recipe = linked.keepingDetails(of: recipe)
+        }
+        guard !Task.isCancelled else { return }
+        finish(with: recipe)
+    }
+
     /// Repeats the last attempt, optionally with other options (e.g. Mealie AI instead of local).
+    /// A recipe Mealie has already saved is only loaded again, so it doesn't end up there twice.
     public func retry(options: ImportOptions) {
-        start(options: options, using: activeSource)
+        guard let savedSlug, let activeSource else { return start(options: options, using: activeSource) }
+        guard !isRunning else { return }
+        phase = .running
+        startedAt = .now
+        steps = []
+        task = Task { [weak self] in
+            do {
+                try await self?.loadSaved(savedSlug, importedFrom: activeSource)
+            } catch {
+                guard !Task.isCancelled else { return }
+                self?.fail(error.localizedDescription)
+            }
+        }
     }
 
     /// When the recipe came from a video's description, it should still point to the video.
@@ -343,7 +367,9 @@ public final class ImportSession: Identifiable {
     private func fail(_ message: String) {
         log.error("Import failed at step '\(self.steps.last?.title ?? "-", privacy: .public)': \(message, privacy: .public)")
         if let last = steps.indices.last { steps[last].state = .failed }
-        phase = .failed(Self.friendly(message))
+        phase = .failed(isSavedInMealie
+            ? L("Das Rezept ist in Mealie gespeichert, konnte aber nicht geladen werden: \(message)")
+            : Self.friendly(message))
     }
 
     /// Adds a hint for errors users can actually fix.

@@ -11,6 +11,9 @@ final class FakeMealie: MealieAPI, @unchecked Sendable {
     var updateError: (any Error)?
     /// Mealie renames a recipe whose name is taken, and refuses to rename it back.
     var takenNames: Set<String> = []
+    /// How often loading a recipe fails before it works.
+    var failingLoads = 0
+    var imports = 0
 
     func createRecipe(name: String) async throws -> String {
         recipes.append(takenNames.contains(name) ? "\(name)-1" : name)
@@ -27,7 +30,13 @@ final class FakeMealie: MealieAPI, @unchecked Sendable {
     }
 
     func deleteRecipe(slug: String) async throws { recipes.removeAll { $0 == slug } }
-    func recipe(slug: String) async throws -> Recipe { Recipe(recipeID: nil, slug: slug, name: slug) }
+    func recipe(slug: String) async throws -> Recipe {
+        guard failingLoads == 0 else {
+            failingLoads -= 1
+            throw URLError(.networkConnectionLost)
+        }
+        return Recipe(recipeID: nil, slug: slug, name: slug)
+    }
     func currentUser() async throws -> MealieUser { MealieUser() }
     func recipes(page: Int, perPage: Int, search: String?, tagSlugs: [String]) async throws -> Page<RecipeSummary> {
         Page(page: 1, perPage: perPage, total: 0, totalPages: 1, items: [])
@@ -37,7 +46,50 @@ final class FakeMealie: MealieAPI, @unchecked Sendable {
     func allTags() async throws -> [RecipeTag] { [] }
     func createTag(name: String) async throws -> RecipeTag { RecipeTag(id: nil, name: name, slug: name) }
     func importRecipe(from source: ImportSource, options: ImportOptions) -> AsyncThrowingStream<ImportEvent, Error> {
-        AsyncThrowingStream { $0.finish() }
+        imports += 1
+        return AsyncThrowingStream {
+            $0.yield(.done(slug: "suppe"))
+            $0.finish()
+        }
+    }
+}
+
+@MainActor
+struct ServerImportTests {
+    private let link = ImportSource.link(URL(string: "https://recipes.example/suppe")!)
+
+    private func finished(_ session: ImportSession) async {
+        for _ in 0..<500 where session.isRunning { try? await Task.sleep(for: .milliseconds(10)) }
+    }
+
+    /// Once Mealie has saved the recipe, "try again" must not import it a second time.
+    @Test func retryAfterSavingOnlyLoadsTheRecipe() async {
+        let api = FakeMealie()
+        api.failingLoads = 1
+        let session = ImportSession(source: link, api: api)
+        session.start(options: ImportOptions())
+        await finished(session)
+        guard case .failed = session.phase else { return #expect(session.phase == .failed("")) }
+        #expect(session.isSavedInMealie)
+        #expect(session.descriptionFallback == nil)
+
+        session.retry(options: ImportOptions())
+        await finished(session)
+        #expect(session.importedRecipe?.slug == "suppe")
+        #expect(api.imports == 1)
+        ImportHistory.remove(slug: "suppe")
+    }
+
+    /// The link back to the video is a bonus; the recipe is there without it.
+    @Test func importSucceedsWhenOnlyTheSourceLinkFails() async {
+        let api = FakeMealie()
+        api.updateError = URLError(.networkConnectionLost)
+        let session = ImportSession(source: link, api: api)
+        session.start(options: ImportOptions(preferLocalAI: false), using: .text("200 g Mehl"))
+        await finished(session)
+        #expect(session.importedRecipe?.slug == "suppe")
+        #expect(api.patches.first?.orgURL == "https://recipes.example/suppe")
+        ImportHistory.remove(slug: "suppe")
     }
 }
 

@@ -1690,6 +1690,26 @@
           }
         }
       }
+    },
+    "Rezept nicht geladen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe not loaded"
+          }
+        }
+      }
+    },
+    "Das Rezept ist in Mealie gespeichert, konnte aber nicht geladen werden: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recipe is saved in Mealie, but it couldn't be loaded: %@"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -80,6 +80,19 @@ struct ServerImportTests {
         ImportHistory.remove(slug: "suppe")
     }
 
+    /// Only Mealie AI can translate. The switch applies to a video's description, too.
+    @Test func translatingADescriptionNeedsMealieAI() {
+        let session = ImportSession(source: link, api: FakeMealie())
+        let description = ImportSource.text("200 g Mehl")
+        let plain = ImportOptions(translateLanguage: nil)
+        let translated = ImportOptions(translateLanguage: "German")
+        #expect(!session.usesLocalAI(for: description, with: translated))
+        #expect(session.usesLocalAI(for: description, with: plain) == LocalRecipeAI.availability.isAvailable)
+        // Pasted text stays on the device; there the switch is disabled.
+        let pasted = ImportSession(source: description, api: FakeMealie())
+        #expect(pasted.usesLocalAI(with: translated) == LocalRecipeAI.availability.isAvailable)
+    }
+
     /// The link back to the video is a bonus; the recipe is there without it.
     @Test func importSucceedsWhenOnlyTheSourceLinkFails() async {
         let api = FakeMealie()

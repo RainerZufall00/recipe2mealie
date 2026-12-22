@@ -140,12 +140,15 @@ public final class ImportSession: Identifiable {
 
     /// Photos and text can be processed on the device; links need Mealie's server.
     public func usesLocalAI(with options: ImportOptions) -> Bool {
-        Self.usesLocalAI(for: source, options: options)
+        usesLocalAI(for: source, with: options)
     }
 
-    private static func usesLocalAI(for source: ImportSource, options: ImportOptions) -> Bool {
+    /// `importSource` is what gets imported: the shared source or something derived from it.
+    func usesLocalAI(for importSource: ImportSource, with options: ImportOptions) -> Bool {
         guard options.preferLocalAI, LocalRecipeAI.availability.isAvailable else { return false }
-        switch source {
+        // Only Mealie AI translates, and for a video's description the user can ask for that.
+        if importSource != source, options.translates { return false }
+        switch importSource {
         case .photos, .text: return true
         case .link: return false
         }
@@ -179,7 +182,7 @@ public final class ImportSession: Identifiable {
         phase = .running
         startedAt = .now
         canRetryWithServerAI = false
-        let local = Self.usesLocalAI(for: importSource, options: options)
+        let local = usesLocalAI(for: importSource, with: options)
         log.notice("Import started: \(importSource.kind.title, privacy: .public), local AI: \(local)")
 
         if local {

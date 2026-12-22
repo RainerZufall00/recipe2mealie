@@ -161,7 +161,7 @@ public struct ImportFlowView: View {
     /// Recipe link → description → whole video: cheapest and most exact option first.
     private func descriptionChoices(_ findings: DescriptionFindings) -> some View {
         let options = account.importOptions
-        let descriptionIsLocal = options.preferLocalAI && LocalRecipeAI.availability.isAvailable
+        let descriptionIsLocal = session.descriptionSource.map { session.usesLocalAI(for: $0, with: options) } ?? false
         let link = findings.recipeLinks.first
         let durationText = session.videoInfo?.durationText
 

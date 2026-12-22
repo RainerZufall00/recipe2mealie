@@ -149,7 +149,11 @@ public struct CoverImageMenu<Label: View>: View {
             guard let item else { return }
             libraryItem = nil
             Task {
-                if let data = try? await item.loadTransferable(type: Data.self) { await upload(data) }
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    await upload(data)
+                } else {
+                    error = L("Das Foto ließ sich nicht laden. Vielleicht liegt es nur in iCloud und du bist offline.")
+                }
             }
         }
         .fullScreenCover(isPresented: $showingCamera) {
@@ -195,7 +199,10 @@ public struct CoverImageMenu<Label: View>: View {
     }
 
     private func upload(_ data: Data) async {
-        guard let jpeg = ImageCompressor.jpegForUpload(data) else { return }
+        guard let jpeg = ImageCompressor.jpegForUpload(data) else {
+            error = L("Das Foto ließ sich nicht lesen.")
+            return
+        }
         isUploading = true
         defer { isUploading = false }
         do {

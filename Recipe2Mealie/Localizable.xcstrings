@@ -1174,6 +1174,36 @@
           }
         }
       }
+    },
+    "Nicht alle Fotos geladen" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not all photos loaded"
+          }
+        }
+      }
+    },
+    "Trotzdem importieren" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import anyway"
+          }
+        }
+      }
+    },
+    "%lld der gewählten Fotos ließen sich nicht laden. Vielleicht liegen sie nur in iCloud und du bist offline." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld of the selected photos couldn't be loaded. They may only be in iCloud while you're offline."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

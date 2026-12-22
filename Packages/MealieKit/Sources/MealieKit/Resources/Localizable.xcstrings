@@ -1760,6 +1760,26 @@
           }
         }
       }
+    },
+    "Das Foto ließ sich nicht laden. Vielleicht liegt es nur in iCloud und du bist offline." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo couldn't be loaded. It may only be in iCloud while you're offline."
+          }
+        }
+      }
+    },
+    "Das Foto ließ sich nicht lesen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The photo couldn't be read."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -12,6 +12,8 @@ struct HomeView: View {
     @State private var showingTextEntry = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var isLoadingPhotos = false
+    /// Photos that did load while others didn't; waits for the user's decision.
+    @State private var incompletePhotos: IncompletePhotos?
     @State private var showingCamera = false
     @State private var clipboardHasContent = UIPasteboard.general.hasStrings || UIPasteboard.general.hasURLs
     @State private var openedRecipe: ImportRecord?
@@ -84,6 +86,18 @@ struct HomeView: View {
                 }
             }
             .ignoresSafeArea()
+        }
+        .alert("Nicht alle Fotos geladen", isPresented: Binding(get: { incompletePhotos != nil },
+                                                               set: { if !$0 { incompletePhotos = nil } }),
+               presenting: incompletePhotos) { photos in
+            if photos.images.isEmpty {
+                Button("OK") {}
+            } else {
+                Button("Trotzdem importieren") { startImport(.photos(photos.images, note: nil)) }
+                Button("Abbrechen", role: .cancel) {}
+            }
+        } message: { photos in
+            Text("\(photos.missing) der gewählten Fotos ließen sich nicht laden. Vielleicht liegen sie nur in iCloud und du bist offline.")
         }
         .onChange(of: photoItems) { _, items in
             guard !items.isEmpty else { return }
@@ -241,7 +255,17 @@ struct HomeView: View {
                 images.append(jpeg)
             }
         }
-        if !images.isEmpty { startImport(.photos(images, note: nil)) }
+        let missing = items.count - images.count
+        if missing > 0 {
+            incompletePhotos = IncompletePhotos(images: images, missing: missing)
+        } else {
+            startImport(.photos(images, note: nil))
+        }
+    }
+
+    private struct IncompletePhotos {
+        let images: [Data]
+        let missing: Int
     }
 
     private func importCaptured(_ images: [UIImage]) {

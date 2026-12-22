@@ -8,6 +8,12 @@
 	<!-- Resolved at build time to <TeamID>.<APP_BUNDLE_ID_PREFIX>.shared -->
 	<key>KeychainAccessGroup</key>
 	<string>$(AppIdentifierPrefix)$(APP_BUNDLE_ID_PREFIX).shared</string>
+	<!-- Same as in the app: many Mealie servers run on the local network over plain HTTP. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>

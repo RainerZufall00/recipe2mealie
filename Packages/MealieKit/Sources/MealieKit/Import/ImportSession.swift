@@ -33,6 +33,8 @@ public final class ImportSession: Identifiable {
     /// What the video description offers: a recipe link, the recipe itself, or nothing.
     public private(set) var findings: DescriptionFindings?
     public private(set) var isCheckingDescription = false
+    /// Instagram shows the post only to people with an account, so the import will most likely fail.
+    public private(set) var isHiddenPost = false
     /// Name of the recipe Mealie found behind the first verified link in the description.
     public private(set) var recipeLinkName: String?
 
@@ -74,10 +76,14 @@ public final class ImportSession: Identifiable {
             // Mealie often can't download reels (Instagram blocks anonymous downloads).
             isCheckingDescription = true
             Task { [weak self] in
-                let info = SourceKind(url: url) == .tikTok
-                    ? await TikTokPost.caption(for: url)
-                    : await InstagramPost.caption(for: url)
-                if let info { await self?.checkDescription(of: info) }
+                do {
+                    let info = try await SourceKind(url: url) == .tikTok
+                        ? TikTokPost.caption(for: url)
+                        : InstagramPost.caption(for: url)
+                    if let info { await self?.checkDescription(of: info) }
+                } catch {
+                    self?.isHiddenPost = true
+                }
                 self?.isCheckingDescription = false
             }
         }

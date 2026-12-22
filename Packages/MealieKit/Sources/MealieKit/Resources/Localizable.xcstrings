@@ -422,6 +422,16 @@
         }
       }
     },
+    "Die App kann die Beschreibung deshalb nicht lesen, und auch Mealie scheitert meist daran. Mach in Instagram einen Screenshot der Beschreibung und teile ihn mit Recipe2Mealie. Oder kopiere den Text und füge ihn hier ein." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's why the app can't read its description, and Mealie usually can't either. Take a screenshot of the description in Instagram and share it with Recipe2Mealie. Or copy the text and paste it here."
+          }
+        }
+      }
+    },
     "Die Auswertung passiert auf deinem iPhone. An %@ geht erst das fertige Rezept." : {
       "localizations" : {
         "de" : {
@@ -690,6 +700,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Found in the video description"
+          }
+        }
+      }
+    },
+    "Instagram zeigt diesen Beitrag nur mit Anmeldung" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instagram only shows this post to people with an account"
           }
         }
       }

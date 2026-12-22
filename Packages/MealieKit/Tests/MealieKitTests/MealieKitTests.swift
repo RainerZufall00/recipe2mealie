@@ -425,6 +425,14 @@ struct InstagramTests {
         #expect(info.description == "Der \"beste\" Kuchen\n\n200 g Zucker")
     }
 
+    /// What Instagram answers for posts it only shows to people with an account (issue #3).
+    @Test func recognisesHiddenPosts() {
+        let hidden = #"<div class="_aa4c"><div class="EmbedBrokenMedia"><div class="ebmLogo"></div></div></div>"#
+        #expect(InstagramPost.isBrokenEmbed(hidden))
+        #expect(InstagramPost.embedCaption(in: hidden, code: "abc") == nil)
+        #expect(!InstagramPost.isBrokenEmbed(#"<div class="Embed"><div class="Caption"><div class="CaptionComments">"#))
+    }
+
     @Test func emptyCaptionIsNoInfo() {
         #expect(InstagramPost.embedCaption(in: #"<div class="Caption"><div class="CaptionComments">"#, code: "abc") == nil)
     }

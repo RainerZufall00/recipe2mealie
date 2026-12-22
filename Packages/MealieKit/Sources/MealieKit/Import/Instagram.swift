@@ -6,15 +6,25 @@ import Foundation
 /// this reads the embed page Instagram offers to third-party sites, with the post page's Open
 /// Graph text as fallback. Both are rate-limited for anonymous visitors: nil now may work later.
 public enum InstagramPost {
-    public static func caption(for url: URL, session: URLSession = .shared) async -> VideoInfo? {
+    /// Instagram doesn't show the post without an account. Mealie can't load it either then, unless
+    /// its admin gave it the cookies of an Instagram account (`YTDLP_COOKIEFILE`).
+    struct HiddenPost: Error {}
+
+    /// Nil when there is no caption or Instagram didn't answer; throws `HiddenPost` when it refuses.
+    public static func caption(for url: URL, session: URLSession = .shared) async throws -> VideoInfo? {
         guard let code = url.instagramShortcode else { return nil }
-        if let html = await page("https://www.instagram.com/p/\(code)/embed/captioned/", session: session),
-           let info = embedCaption(in: html, code: code) {
+        let embed = await page("https://www.instagram.com/p/\(code)/embed/captioned/", session: session)
+        if let embed, let info = embedCaption(in: embed, code: code) {
             return info
         }
         if let html = await page("https://www.instagram.com/p/\(code)/", session: session),
            let info = openGraphCaption(in: html, code: code) {
             return info
+        }
+        // Only now, because authors can also turn off embedding for posts everyone can see.
+        if let embed, isBrokenEmbed(embed) {
+            log.notice("Instagram hides \(code, privacy: .public) from visitors without an account")
+            throw HiddenPost()
         }
         log.notice("No Instagram caption for \(code, privacy: .public)")
         return nil
@@ -43,6 +53,11 @@ public enum InstagramPost {
             caption.removeSubrange(name.range)
         }
         return info(code: code, user: user, caption: plainText(caption))
+    }
+
+    /// "The link to this photo or video may be broken, or the post may have been removed."
+    static func isBrokenEmbed(_ html: String) -> Bool {
+        html.contains(#"class="EmbedBrokenMedia""#)
     }
 
     /// `<meta property="og:description" content="12K likes, 80 comments - user on October 1, 2026: &quot;Caption…&quot;. ">`

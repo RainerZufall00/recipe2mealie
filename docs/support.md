@@ -55,6 +55,12 @@ Videos are processed by your Mealie server. It needs an
 [AI provider](https://mealie.io/documentation/getting-started/installation/ai-providers/) with audio
 transcription configured. Recipe websites work without AI.
 
+**An Instagram reel can't be imported.**
+Instagram shows some posts only to people who are signed in. Neither the app nor your Mealie server can read
+those. Take a screenshot of the description and share it with Recipe2Mealie, or copy the text and paste it into
+the app. If you run the Mealie server, you can also give it the cookies of an Instagram account with
+[`YTDLP_COOKIEFILE`](https://mealie.io/documentation/getting-started/installation/backend-config/).
+
 **What does processing on the iPhone mean?**
 On devices with Apple Intelligence, photos, cookbook scans, pasted text and YouTube descriptions are turned
 into a recipe directly on the device. Only the finished recipe is sent to your Mealie server.
@@ -118,6 +124,13 @@ erreichbar ist, z. B. indem du die Adresse in Safari öffnest. Empfohlen ist Mea
 Videos verarbeitet dein Mealie-Server. Dafür muss dort ein
 [KI-Anbieter](https://mealie.io/documentation/getting-started/installation/ai-providers/) mit
 Audio-Transkription eingerichtet sein. Rezept-Websites funktionieren ohne KI.
+
+**Ein Instagram-Reel lässt sich nicht importieren.**
+Manche Beiträge zeigt Instagram nur angemeldeten Nutzern. Dann können weder die App noch dein Mealie-Server sie
+lesen. Mach einen Screenshot der Beschreibung und teile ihn mit Recipe2Mealie, oder kopiere den Text und füge ihn
+in der App ein. Betreibst du den Mealie-Server selbst, kannst du ihm mit
+[`YTDLP_COOKIEFILE`](https://mealie.io/documentation/getting-started/installation/backend-config/) auch die
+Cookies eines Instagram-Kontos geben.
 
 **Was bedeutet die Verarbeitung auf dem iPhone?**
 Auf Geräten mit Apple Intelligence werden Fotos, Kochbuch-Scans, eingefügte Texte und YouTube-Beschreibungen

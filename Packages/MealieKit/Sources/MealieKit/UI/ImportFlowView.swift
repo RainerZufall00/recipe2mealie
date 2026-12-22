@@ -140,6 +140,7 @@ public struct ImportFlowView: View {
             } else if let findings = session.findings, !findings.isEmpty {
                 descriptionChoices(findings)
             } else {
+                if session.isHiddenPost { hiddenPostHint }
                 Button {
                     session.start(options: account.importOptions)
                 } label: {
@@ -195,6 +196,25 @@ public struct ImportFlowView: View {
         .card()
     }
 
+    /// The way around a post Instagram hides: the user can see the description, so they bring it.
+    private var hiddenPostHint: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(L("Instagram zeigt diesen Beitrag nur mit Anmeldung"), systemImage: "eye.slash")
+                .font(.headline)
+            Text(L("Die App kann die Beschreibung deshalb nicht lesen, und auch Mealie scheitert meist daran. Mach in Instagram einen Screenshot der Beschreibung und teile ihn mit Recipe2Mealie. Oder kopiere den Text und füge ihn hier ein."))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            PasteButton(payloadType: String.self) { strings in
+                // The link to the post is often still on the clipboard; it is no description.
+                guard let text = strings.first?.nilIfBlank, URL(string: text)?.instagramShortcode == nil else { return }
+                Task { @MainActor in session.start(options: account.importOptions, using: .text(text)) }
+            }
+            .buttonBorderShape(.capsule)
+            .labelStyle(.titleAndIcon)
+        }
+        .card()
+    }
+
     private var privacyNote: some View {
         Label {
             Text(privacyText)
@@ -246,6 +266,8 @@ public struct ImportFlowView: View {
                     .textSelection(.enabled)
             }
             .card()
+
+            if session.isHiddenPost, !session.isSavedInMealie { hiddenPostHint }
 
             Button {
                 session.retry(options: account.importOptions)
